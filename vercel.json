@@ -5,6 +5,109 @@
   "buildCommand": "npm run build:vercel",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://ruang-anagata.onrender.com/api/:path*"
+    },
+    {
+      "source": "/storage/:path*",
+      "destination": "https://ruang-anagata.onrender.com/storage/:path*"
+    },
+    {
+      "source": "/up",
+      "destination": "https://ruang-anagata.onrender.com/up"
+    },
+    {
+      "source": "/login",
+      "destination": "https://ruang-anagata.onrender.com/login"
+    },
+    {
+      "source": "/logout",
+      "destination": "https://ruang-anagata.onrender.com/logout"
+    },
+    {
+      "source": "/register",
+      "destination": "https://ruang-anagata.onrender.com/register"
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "https://ruang-anagata.onrender.com/forgot-password"
+    },
+    {
+      "source": "/reset-password/:path*",
+      "destination": "https://ruang-anagata.onrender.com/reset-password/:path*"
+    },
+    {
+      "source": "/verify-email/:path*",
+      "destination": "https://ruang-anagata.onrender.com/verify-email/:path*"
+    },
+    {
+      "source": "/email/:path*",
+      "destination": "https://ruang-anagata.onrender.com/email/:path*"
+    },
+    {
+      "source": "/dashboard/:path*",
+      "destination": "https://ruang-anagata.onrender.com/dashboard/:path*"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "https://ruang-anagata.onrender.com/admin/:path*"
+    },
+    {
+      "source": "/Karyawan/:path*",
+      "destination": "https://ruang-anagata.onrender.com/Karyawan/:path*"
+    },
+    {
+      "source": "/peserta/:path*",
+      "destination": "https://ruang-anagata.onrender.com/peserta/:path*"
+    },
+    {
+      "source": "/mentor/:path*",
+      "destination": "https://ruang-anagata.onrender.com/mentor/:path*"
+    },
+    {
+      "source": "/sekolah/:path*",
+      "destination": "https://ruang-anagata.onrender.com/sekolah/:path*"
+    },
+    {
+      "source": "/build/:path*",
+      "destination": "https://ruang-anagata.onrender.com/build/:path*"
+    },
+    {
+      "source": "/asset/:path*",
+      "destination": "https://ruang-anagata.onrender.com/asset/:path*"
+    },
+    {
+      "source": "/assets/:path*",
+      "destination": "https://ruang-anagata.onrender.com/assets/:path*"
+    },
+    {
+      "source": "/invoice-paud/:path*",
+      "destination": "https://ruang-anagata.onrender.com/invoice-paud/:path*"
+    },
+    {
+      "source": "/koding_ka25/:path*",
+      "destination": "https://ruang-anagata.onrender.com/koding_ka25/:path*"
+    },
+    {
+      "source": "/koding-ka25/:path*",
+      "destination": "https://ruang-anagata.onrender.com/koding-ka25/:path*"
+    },
+    {
+      "source": "/kka-paud/:path*",
+      "destination": "https://ruang-anagata.onrender.com/kka-paud/:path*"
+    },
+    {
+      "source": "/rekap-nilai/:path*",
+      "destination": "https://ruang-anagata.onrender.com/rekap-nilai/:path*"
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": "https://ruang-anagata.onrender.com/favicon.ico"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }
