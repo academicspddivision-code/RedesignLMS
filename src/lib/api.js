@@ -1,4 +1,10 @@
-const API_BASE = '/api/v1';
+// Laravel origin. Empty (the default) = same origin: the SPA served by Laravel, or the
+// Vite dev proxy. Set VITE_API_URL (e.g. https://lms.example.com) when the SPA is hosted
+// elsewhere, such as Vercel; the backend then has to allow CORS with credentials.
+export const API_ORIGIN = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+export const API_BASE = `${API_ORIGIN}/api/v1`;
+// Cookies (Laravel session) only travel cross-origin with 'include'.
+export const API_CREDENTIALS = API_ORIGIN ? 'include' : 'same-origin';
 
 let csrfTokenCache = null;
 
@@ -150,7 +156,7 @@ export async function apiFetch(path, options = {}) {
   try {
     response = await fetch(buildUrl(path, query), {
       method: upperMethod,
-      credentials: 'same-origin',
+      credentials: API_CREDENTIALS,
       headers: finalHeaders,
       body: body === undefined ? undefined : (isFormData || typeof body === 'string' ? body : JSON.stringify(body)),
     });
@@ -186,7 +192,7 @@ async function refreshSessionToken() {
   try {
     const res = await fetch(`${API_BASE}/me`, {
       method: 'GET',
-      credentials: 'same-origin',
+      credentials: API_CREDENTIALS,
       headers: {
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',

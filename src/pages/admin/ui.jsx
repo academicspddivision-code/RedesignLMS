@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { API_BASE, API_CREDENTIALS } from '../../lib/api';
 import {
   X, ChevronLeft, ChevronRight, Search, Loader2, CheckCircle2, AlertTriangle, Inbox, Info,
 } from 'lucide-react';
@@ -220,7 +221,7 @@ export function Field({ label, required, error, help, span = 1, children }) {
  * (e.g. "Batch harus publish dulu") become a thrown Error with the server message.
  */
 export async function downloadFile(url, fallbackName = 'unduhan') {
-  const res = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json, */*' } });
+  const res = await fetch(url, { credentials: API_CREDENTIALS, headers: { Accept: 'application/json, */*' } });
   const type = res.headers.get('content-type') || '';
   if (!res.ok || type.includes('application/json')) {
     let msg = `Unduhan gagal (${res.status}).`;
@@ -246,7 +247,7 @@ export function apiUrl(path, query = {}) {
   const p = new URLSearchParams();
   Object.entries(query).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') p.append(k, String(v)); });
   const qs = p.toString();
-  return `/api/v1${path}${qs ? `?${qs}` : ''}`;
+  return `${API_BASE}${path}${qs ? `?${qs}` : ''}`;
 }
 
 /** Small stat tile. */

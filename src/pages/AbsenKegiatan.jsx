@@ -606,8 +606,7 @@ function AbsenKegiatanView({ apiData, reload }) {
               className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
               Batal
             </button>
-            <button onClick={handleKonfirmasiAbsen} disabled={saving}
-              disabled={absenStatus === 'hadir' && !fotoData}
+            <button onClick={handleKonfirmasiAbsen} disabled={saving || (absenStatus === 'hadir' && !fotoData)}
               className={`px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-lg ${
                 absenStatus === 'hadir' && !fotoData
                   ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'

@@ -102,21 +102,34 @@ export default defineConfig(({ command, mode }) => {
     ])
   )
 
+  // Standalone build for Vercel: `vite build --mode vercel` (npm run build:vercel).
+  // Vercel also sets VERCEL=1, so a plain `npm run build` there takes this path too.
+  // Locally, `npm run build` keeps building into Laravel's public/spa.
+  const isVercelBuild = command === 'build' && (mode === 'vercel' || process.env.VERCEL === '1')
+
+  const build = isVercelBuild
+    ? {
+        // index.html is the entry, so dist/index.html exists for Vercel to serve.
+        outDir: 'dist',
+        emptyOutDir: true,
+      }
+    : {
+        outDir: 'ruang_anagata/public/spa',
+        emptyOutDir: true,
+        manifest: 'manifest.json',
+        rollupOptions: {
+          input: 'src/main.jsx',
+        },
+      }
+
   return {
-    base: command === 'build' ? '/spa/' : '/',
+    base: command === 'build' && !isVercelBuild ? '/spa/' : '/',
     plugins: [
       react(),
       tailwindcss(),
       spaHotPlugin(),
     ],
-    build: {
-      outDir: 'ruang_anagata/public/spa',
-      emptyOutDir: true,
-      manifest: 'manifest.json',
-      rollupOptions: {
-        input: 'src/main.jsx',
-      },
-    },
+    build,
     server: {
       host: 'localhost',
       port: 5173,
