@@ -216,11 +216,8 @@ export function Field({ label, required, error, help, span = 1, children }) {
   );
 }
 
-/**
- * Download a file from an /api/v1 URL with the session cookie. JSON error bodies
- * (e.g. "Batch harus publish dulu") become a thrown Error with the server message.
- */
-export async function downloadFile(url, fallbackName = 'unduhan') {
+/** GET a file with the session; JSON answers (e.g. "Batch harus publish dulu") become a thrown Error. */
+export async function fetchBlob(url, fallbackName = 'unduhan') {
   const res = await fetch(url, { credentials: API_CREDENTIALS, headers: { Accept: 'application/json, */*' } });
   const type = res.headers.get('content-type') || '';
   if (!res.ok || type.includes('application/json')) {
@@ -231,7 +228,12 @@ export async function downloadFile(url, fallbackName = 'unduhan') {
   const blob = await res.blob();
   const cd = res.headers.get('content-disposition') || '';
   const m = cd.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
-  const name = m ? decodeURIComponent(m[1] || m[2]) : fallbackName;
+  return { blob, name: m ? decodeURIComponent(m[1] || m[2]) : fallbackName };
+}
+
+/** Download a file from an /api/v1 URL with the session cookie. */
+export async function downloadFile(url, fallbackName = 'unduhan') {
+  const { blob, name } = await fetchBlob(url, fallbackName);
   const href = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = href;
