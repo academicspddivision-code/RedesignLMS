@@ -13,6 +13,7 @@ import ApiState from '../components/ApiState';
 
 function AbsenKursusView({ apiData, reload }) {
   const [manualStatus, setManualStatus] = useState('Izin');
+  const [catatan, setCatatan] = useState('');
   const [photo, setPhoto] = useState(null);
   const [saving, setSaving] = useState(false);
   const [pertemuanByKursus, setPertemuanByKursus] = useState({});
@@ -141,10 +142,11 @@ function AbsenKursusView({ apiData, reload }) {
   const handleBukaAbsen = (pertemuan) => {
     setSelectedPertemuan(pertemuan);
     setAbsenModalOpen(true);
-    setAbsenTab('manual');
+    setAbsenTab('scan');
     setScanState('idle');
     setScanProgress(0);
     setPhoto(null);
+    setCatatan('');
   };
 
   const handleTutupModal = () => {
@@ -168,7 +170,7 @@ function AbsenKursusView({ apiData, reload }) {
   const submitAbsen = async (status, extra = {}) => {
     setSaving(true);
     try {
-      const res = await api.post('/mentor/absen-kursus', { course_id: selectedKursus.id, meeting_id: selectedPertemuan.id, status, ...extra });
+      const res = await api.post('/mentor/absen-kursus', { course_id: selectedKursus.id, meeting_id: selectedPertemuan.id, status, catatan: catatan.trim() || null, ...extra });
       setToast({ type: 'success', message: res.message });
       handleTutupModal();
       loadPertemuan(selectedKursus.id);
@@ -276,8 +278,8 @@ function AbsenKursusView({ apiData, reload }) {
             <BookOpen className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">Absen Kursus</h1>
-            <p className="text-sm text-slate-500 mt-0.5">Absen kehadiran mengajar — manual atau scan muka</p>
+            <h1 className="text-2xl font-bold text-slate-800">Absen Mengajar</h1>
+            <p className="text-sm text-slate-500 mt-0.5">Konfirmasi kehadiran Anda sendiri per pertemuan. Absen siswa ada di menu Absensi Siswa.</p>
           </div>
         </div>
 
@@ -669,7 +671,7 @@ function AbsenKursusView({ apiData, reload }) {
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                <Edit3 className="w-3.5 h-3.5" /> Absen Manual
+                <Edit3 className="w-3.5 h-3.5" /> Berhalangan
               </button>
               <button
                 onClick={() => setAbsenTab('scan')}
@@ -679,7 +681,7 @@ function AbsenKursusView({ apiData, reload }) {
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                <Scan className="w-3.5 h-3.5" /> Scan Muka
+                <Scan className="w-3.5 h-3.5" /> Hadir (foto)
               </button>
             </div>
 
@@ -691,7 +693,7 @@ function AbsenKursusView({ apiData, reload }) {
                 </div>
                 <p className="text-sm font-bold text-slate-800 mb-1">Absen Manual (Tidak Hadir)</p>
                 <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                  Untuk status <b>Hadir</b> gunakan tab Scan Muka (foto + lokasi wajib). Pilih status di bawah jika Anda berhalangan.
+                  Untuk status <b>Hadir</b> gunakan tab Hadir (foto + lokasi wajib). Pilih status di bawah jika Anda berhalangan.
                 </p>
                 <div className="flex justify-center gap-2 mb-4">
                   {['Izin', 'Sakit', 'Tidak Hadir'].map((s) => (
@@ -845,6 +847,12 @@ function AbsenKursusView({ apiData, reload }) {
                 )}
               </div>
             )}
+          </div>
+
+          {/* Catatan sesi: masuk ke rekap absensi admin */}
+          <div className="px-6 pb-4">
+            <label htmlFor="catatan-sesi" className="block text-xs font-bold text-slate-600 mb-1.5">{absenTab === 'manual' ? 'Alasan berhalangan' : 'Catatan sesi'} (opsional)</label>
+            <textarea id="catatan-sesi" rows={2} maxLength={1000} value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder={absenTab === 'manual' ? 'Contoh: sakit, digantikan mentor 2' : 'Contoh: materi selesai, 2 siswa perlu remedial'} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-[#6C63FF] outline-none" />
           </div>
 
           {/* Footer */}

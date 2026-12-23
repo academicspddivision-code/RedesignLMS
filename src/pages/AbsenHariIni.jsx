@@ -5,7 +5,9 @@ import {
   Clock,
   BookOpen,
   CalendarCheck,
-  Loader2
+  Camera,
+  Loader2,
+  X
 } from 'lucide-react';
 
 import { api } from '../lib/api';
@@ -16,11 +18,28 @@ import ApiState from '../components/ApiState';
 const STATUS_OPTIONS = [
   { key: 'Hadir', label: 'Hadir', color: '#51C759' },
   { key: 'Izin', label: 'Izin', color: '#FFCA3A' },
-  { key: 'Sakit', label: 'Sakit', color: '#EE5D50' },
+  { key: 'Sakit', label: 'Sakit', color: '#3B82F6' },
+  { key: 'Tidak Hadir', label: 'Alfa', color: '#EE5D50' },
 ];
+
+// Phone photos are several MB: shrink to max 1280px JPEG before sending
+async function kecilkanFoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('File ini bukan gambar yang bisa dibaca.')); i.src = url; });
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k);
+    c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.8);
+  } finally { URL.revokeObjectURL(url); }
+}
 
 function AbsenHariIniView({ apiData, reload }) {
   const [kehadiran, setKehadiran] = useState('Hadir');
+  const [catatan, setCatatan] = useState('');
+  const [foto, setFoto] = useState(null);
   const [search, setSearch] = useState('');
   const [selectedKey, setSelectedKey] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -28,10 +47,10 @@ function AbsenHariIniView({ apiData, reload }) {
   const [clock, setClock] = useState(apiData.jam);
 
   const options = apiData.options || [];
-  const keyOf = (o) => `${o.type}-${o.id}`;
+  const keyOf = (o) => `${o.type}-${o.id}-${o.meetingId || 0}`;
   const pending = options.filter((o) => !o.sudahAbsen);
   const selected = options.find((o) => keyOf(o) === selectedKey) || null;
-  const visible = options.filter((o) => o.nama.toLowerCase().includes(search.toLowerCase()));
+  const visible = options.filter((o) => `${o.nama} ${o.pertemuan || ''}`.toLowerCase().includes(search.toLowerCase()));
 
   // Pick the first class/activity not yet attended by default
   useEffect(() => {
@@ -49,18 +68,28 @@ function AbsenHariIniView({ apiData, reload }) {
     return () => clearInterval(t);
   }, []);
 
+  const pilihFoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try { setFoto(await kecilkanFoto(file)); setMessage(null); } catch (err) { setMessage({ type: 'error', text: err.message }); }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!selected || selected.sudahAbsen) return;
     setSubmitting(true);
     setMessage(null);
     try {
-      const body = { status: kehadiran };
-      if (selected.type === 'course') body.course_id = selected.id;
+      const body = { status: kehadiran, catatan: catatan.trim() || null, photo_capture: foto };
+      if (selected.type === 'course') { body.course_id = selected.id; body.meeting_id = selected.meetingId; }
       else body.activity_id = selected.id;
       const res = await api.post('/peserta/absen', body);
       setMessage({ type: 'ok', text: res.message || 'Absensi berhasil disimpan.' });
       setSelectedKey(null);
+      setKehadiran('Hadir');
+      setCatatan('');
+      setFoto(null);
       reload();
     } catch (err) {
       setMessage({ type: 'error', text: err.message });
@@ -143,11 +172,11 @@ function AbsenHariIniView({ apiData, reload }) {
                           {o.type === 'course' ? <BookOpen className="w-5 h-5 text-[#7B61FF]" /> : <CalendarCheck className="w-5 h-5 text-orange-400" />}
                           <span>
                             <span className={`block font-bold ${o.sudahAbsen ? 'text-slate-400' : 'text-slate-700'}`}>{o.nama}</span>
-                            <span className="block text-xs text-slate-400">{o.type === 'course' ? 'Kursus' : 'Kegiatan'}</span>
+                            <span className="block text-xs text-slate-400">{o.type === 'course' ? (o.pertemuan || 'Kursus') : 'Kegiatan'}{o.waktu ? ` · ${o.waktu}` : ''}</span>
                           </span>
                         </span>
                         {o.sudahAbsen && (
-                          <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">Sudah absen: {o.status}</span>
+                          <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full" title={o.dicatatOleh ? `Dicatat ${o.dicatatOleh}` : undefined}>Tercatat: {o.status === 'Tidak Hadir' ? 'Alfa' : o.status}{o.absenAt ? ` · ${o.absenAt}` : ''}</span>
                         )}
                       </button>
                     );
@@ -158,12 +187,14 @@ function AbsenHariIniView({ apiData, reload }) {
               {/* Opsi Kehadiran */}
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-4">Pilih Status Kehadiran:</label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {STATUS_OPTIONS.map((s) => {
                     const on = kehadiran === s.key;
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={s.key}
+                        aria-pressed={on}
                         onClick={() => setKehadiran(s.key)}
                         className="cursor-pointer rounded-2xl border-2 p-4 flex flex-col items-center gap-2 transition-all"
                         style={on ? { borderColor: s.color, backgroundColor: `${s.color}1A` } : { borderColor: '#e2e8f0' }}
@@ -172,9 +203,33 @@ function AbsenHariIniView({ apiData, reload }) {
                           {on && <CheckCircle className="w-4 h-4" />}
                         </div>
                         <span className="font-bold" style={{ color: on ? s.color : '#475569' }}>{s.label}</span>
-                      </div>
+                      </button>
                     );
                   })}
+                </div>
+              </div>
+
+              {/* Catatan & bukti foto (opsional) */}
+              <div className="grid sm:grid-cols-[1fr_auto] gap-4 items-start">
+                <div>
+                  <label htmlFor="catatan-absen" className="block text-sm font-bold text-slate-700 mb-2">{kehadiran === 'Hadir' ? 'Catatan' : 'Alasan'} (opsional)</label>
+                  <textarea id="catatan-absen" rows={3} maxLength={1000} value={catatan} onChange={(e) => setCatatan(e.target.value)}
+                    placeholder={kehadiran === 'Hadir' ? 'Tulis bila ada yang perlu diketahui mentor' : 'Contoh: sakit demam, surat dokter terlampir'}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm text-slate-700 focus:outline-none focus:border-[#7B61FF]" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-700 mb-2">Bukti foto (opsional)</p>
+                  {foto ? (
+                    <div className="relative w-36">
+                      <img src={foto} alt="Bukti absensi" className="w-36 h-24 object-cover rounded-xl border border-slate-200" />
+                      <button type="button" aria-label="Hapus foto" onClick={() => setFoto(null)} className="absolute -top-2 -right-2 p-1 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-red-500"><X className="w-4 h-4" /></button>
+                    </div>
+                  ) : (
+                    <label className="w-36 h-24 rounded-xl border-2 border-dashed border-slate-200 hover:border-[#7B61FF] focus-within:border-[#7B61FF] text-slate-500 text-xs font-semibold flex flex-col items-center justify-center gap-1.5 cursor-pointer">
+                      <Camera className="w-5 h-5" />Ambil / pilih foto
+                      <input type="file" accept="image/*" className="sr-only" onChange={pilihFoto} />
+                    </label>
+                  )}
                 </div>
               </div>
 
@@ -185,7 +240,7 @@ function AbsenHariIniView({ apiData, reload }) {
                 className="w-full bg-[#7B61FF] hover:bg-[#6C63FF] text-white font-bold py-4 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 text-lg disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle className="w-5 h-5" />}
-                {pending.length === 0 ? 'Semua sudah diabsen hari ini' : 'Simpan Kehadiran Hari Ini'}
+                {pending.length === 0 ? 'Semua sudah tercatat hari ini' : selected ? `Simpan: ${STATUS_OPTIONS.find((s) => s.key === kehadiran).label}` : 'Pilih kelas atau kegiatan dulu'}
               </button>
             </form>
             )}

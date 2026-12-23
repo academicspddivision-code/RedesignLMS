@@ -59,7 +59,7 @@ function AbsensiSiswaView({ apiData, reload }) {
 
   const buildSiswa = (d) => (d.siswa || []).map((s) => ({
     ...s,
-    absensi: (d.pertemuan || []).map((p) => ({ status: d.absensi?.[p.id]?.[s.id] || null })),
+    absensi: (d.pertemuan || []).map((p) => ({ status: d.absensi?.[p.id]?.[s.id] || null, catatan: d.catatanAbsensi?.[p.id]?.[s.id] || '' })),
   }));
 
   const loadDetail = async (kelasId) => {
@@ -117,7 +117,6 @@ function AbsensiSiswaView({ apiData, reload }) {
   };
 
   // POST /mentor/kelas/{course}/absensi for one student + one meeting.
-  // (attendances has no note column, so the catatan stays on this screen only)
   const handleSimpanAbsensi = async () => {
     if (!editCell || !selectedKelas) return;
     const { siswaId, pertemuanIndex } = editCell;
@@ -125,7 +124,7 @@ function AbsensiSiswaView({ apiData, reload }) {
     if (!meeting) return;
     setSaving(true);
     try {
-      await api.post(`/mentor/kelas/${selectedKelas.id}/absensi`, { meeting_id: meeting.id, status: { [siswaId]: editStatus } });
+      await api.post(`/mentor/kelas/${selectedKelas.id}/absensi`, { meeting_id: meeting.id, status: { [siswaId]: editStatus }, catatan: { [siswaId]: editCatatan.trim() || null } });
       setSiswaAbsensi(prev => prev.map(s =>
         s.id === siswaId
           ? { ...s, absensi: s.absensi.map((a, i) =>
@@ -245,7 +244,7 @@ function AbsensiSiswaView({ apiData, reload }) {
             <ClipboardCheck className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">Rekap Absensi Siswa</h1>
+            <h1 className="text-2xl font-bold text-slate-800">Absensi Siswa</h1>
             <p className="text-sm text-slate-500 mt-0.5">Pilih kelas untuk melihat rekap kehadiran siswa</p>
           </div>
         </div>
@@ -852,6 +851,7 @@ function AbsensiSiswaView({ apiData, reload }) {
                 value={editCatatan}
                 onChange={(e) => setEditCatatan(e.target.value)}
                 rows="3"
+                maxLength={1000}
                 placeholder="Contoh: Izin karena sakit, sudah ada surat dokter..."
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm font-medium placeholder:text-slate-400 focus:border-[#6C63FF] focus:ring-2 focus:ring-[#6C63FF]/10 outline-none resize-none transition-all"
               ></textarea>

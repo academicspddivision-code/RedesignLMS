@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Users, CalendarRange, Layers, Tags, HelpCircle, School, FolderOpen, BookOpen, Code2, Award,
-  CalendarDays, ClipboardCheck, LifeBuoy, FileBadge, Download, UserPlus, Eye, ExternalLink, MessageSquare,
-  Loader2, Trash2, Send, Lock, Unlock, Image as ImageIcon,
+  CalendarDays, LifeBuoy, FileBadge, Download, UserPlus, Eye, ExternalLink, MessageSquare,
+  Loader2, Trash2, Send, Lock, Unlock,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { htmlToText } from '../../lib/safeHtml';
 import {
   Badge, StatusBadge, Dash, Modal, Spinner, ErrorBox, EmptyRow, SearchInput, useDebounced, btnPrimary, btnGhost,
-  inputCls, downloadFile, apiUrl, Note,
+  inputCls, downloadFile, Note,
 } from './ui';
 
 /*
@@ -474,34 +474,6 @@ export const RESOURCE_CONFIGS = {
       { key: 'status', label: 'Status', type: 'select', options: STATUS_AKTIF, required: true },
       { key: 'deskripsi', label: 'Deskripsi', type: 'textarea', rows: 3 },
     ],
-  },
-
-  'admin-absensi': {
-    resource: 'absensi', title: 'Data Absensi', singular: 'Absensi', icon: ClipboardCheck,
-    subtitle: 'Rekap absensi peserta & mentor (kursus dan kegiatan). Hanya baca.',
-    searchPlaceholder: 'Cari nama…',
-    filters: [
-      { key: 'dari', label: 'Dari', type: 'date' },
-      { key: 'sampai', label: 's/d', type: 'date' },
-      { key: 'status', label: 'Semua status', options: 'status' },
-      { key: 'jenis', label: 'Kursus & kegiatan', options: [{ value: 'kursus', label: 'Kursus' }, { value: 'kegiatan', label: 'Kegiatan' }] },
-      { key: 'peran', label: 'Peserta & mentor', options: [{ value: 'peserta', label: 'Peserta' }, { value: 'mentor', label: 'Mentor' }] },
-      { key: 'course_id', label: 'Semua kursus', options: 'kursus' },
-      { key: 'sekolah_id', label: 'Semua sekolah', options: 'sekolah' },
-    ],
-    headerActions: (ctx) => (
-      <button type="button" className={btnGhost} onClick={() => dl(ctx, apiUrl('/admin/absensi/export', { ...ctx.query, page: undefined }), 'absensi.csv')}>
-        <Download className="w-4 h-4" />Ekspor CSV
-      </button>
-    ),
-    columns: [
-      { key: 'tanggal', label: 'Tanggal', render: (r) => sub(r.tanggal, r.waktu) },
-      { key: 'nama', label: 'Nama', render: (r) => sub(r.nama, `${r.peran}${r.sekolah ? ` · ${r.sekolah}` : ''}`) },
-      { key: 'untuk', label: 'Kursus / Kegiatan', render: (r) => sub(r.untuk, [r.jenis, r.pertemuan].filter(Boolean).join(' · ')) },
-      { key: 'status', label: 'Status', render: (r) => <StatusBadge value={r.status} /> },
-    ],
-    rowActions: (r) => (r.foto_url ? [{ icon: ImageIcon, label: 'Lihat foto', onClick: () => window.open(r.foto_url, '_blank', 'noopener') }] : []),
-    form: [],
   },
 
   'admin-helpdesk': {

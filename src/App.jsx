@@ -21,6 +21,7 @@ import { RESOURCE_CONFIGS } from './pages/admin/resources';
 import KenaikanSemester from './pages/admin/KenaikanSemester';
 import PemindahanSemester from './pages/admin/PemindahanSemester';
 import KursusAdmin from './pages/admin/KursusAdmin';
+import RekapAbsensi from './pages/admin/RekapAbsensi';
 import Infografis from './pages/admin/Infografis';
 import MentorNotes from './pages/admin/MentorNotes';
 import LaporanNilaiAdmin from './pages/admin/LaporanNilaiAdmin';
@@ -328,6 +329,7 @@ export default function App() {
                 case 'persetujuan-akun': return <PersetujuanAkun />;
                 case 'kelola-data': return <KelolaDataAlias navigateTo={navigateTo} />;
                 case 'admin-kursus': return <KursusAdmin onNavigate={navigateTo} />;
+                case 'admin-absensi': return <RekapAbsensi onNavigate={navigateTo} />;
                 case 'admin-kenaikan': return <KenaikanSemester />;
                 case 'admin-pemindahan': return <PemindahanSemester />;
                 case 'admin-infografis': return <Infografis />;

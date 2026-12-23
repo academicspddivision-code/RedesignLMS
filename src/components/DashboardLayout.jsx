@@ -139,27 +139,23 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
       return [
         { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
         { id: 'biodata', label: 'Biodata', icon: UserCircle },
+        { id: 'kursus-saya', label: 'Kursus Saya', icon: BookOpen },
         { id: 'project', label: 'Project', icon: Folder },
         {
-          id: 'absensi', label: 'Kursus', icon: BookOpen, hasSubmenu: true,
+          // Kehadiran mentor sendiri
+          id: 'grp-absensi-mentor', label: 'Absensi Mentor', icon: UserCheck, hasSubmenu: true,
           subMenus: [
-            { id: 'kursus-saya', label: 'Kursus Saya' },
+            { id: 'absen-kursus', label: 'Absen Mengajar' },
             { id: 'absen-kegiatan', label: 'Absen Kegiatan' },
-            { id: 'absen-kursus', label: 'Absen Kursus' }
+            { id: 'absensi-mentor', label: 'Riwayat Mengajar' }
           ]
         },
+        // Kehadiran siswa di kelas yang diampu
+        { id: 'absensi-siswa', label: 'Absensi Siswa', icon: ClipboardCheck },
         { id: 'catatan', label: 'Catatan', icon: FileText },
         // E-Raport khusus guru (file terpisah dari siswa)
         { id: 'e-raport-guru', label: 'E-Raport', icon: ClipboardList },
-        {
-          id: 'laporan', label: 'Laporan', icon: Calendar, hasSubmenu: true,
-          subMenus: [
-            // Laporan Nilai khusus guru: rekap + ekspor per kelas (halaman Blade /rekap-nilai)
-            { id: 'laporan-nilai-guru', label: 'Laporan Nilai' },
-            { id: 'absensi-siswa', label: 'Absensi Siswa' },
-            { id: 'absensi-mentor', label: 'Absensi Mentor' }
-          ]
-        }
+        { id: 'laporan-nilai-guru', label: 'Laporan Nilai', icon: Calendar }
       ];
     }
 
@@ -173,8 +169,8 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
       {
         id: 'absensi', label: 'Absensi', icon: CheckSquare, hasSubmenu: true,
         subMenus: [
-          { id: 'riwayat-absensi', label: 'Riwayat Absensi' },
-          { id: 'absen-hari-ini', label: 'Absen Hari Ini' }
+          { id: 'absen-hari-ini', label: 'Absen Hari Ini' },
+          { id: 'riwayat-absensi', label: 'Riwayat Absensi' }
         ]
       },
       { id: 'sertifikat', label: 'Sertifikat', icon: Award },
