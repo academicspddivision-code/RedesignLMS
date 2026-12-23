@@ -4,6 +4,10 @@
   "installCommand": "npm install",
   "buildCommand": "npm run build:vercel",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/register", "destination": "/app/signup", "permanent": false },
+    { "source": "/login", "destination": "/app/login", "permanent": false }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",

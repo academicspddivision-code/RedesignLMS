@@ -258,7 +258,7 @@ export default function App() {
                   ) : (
                     <>
                       <button onClick={() => navigateTo('login')} className="text-sm font-bold text-blue-600 hover:text-blue-700 transition-colors px-3 py-2">Log In</button>
-                      <a href="/register" className="px-5 md:px-7 py-2.5 md:py-3 rounded-full bg-[#0F2850] hover:bg-[#1a386d] text-white text-sm font-bold shadow-lg shadow-[#0F2850]/30 transition-all transform hover:-translate-y-0.5">Sign Up</a>
+                      <button onClick={() => navigateTo('signup')} className="px-5 md:px-7 py-2.5 md:py-3 rounded-full bg-[#0F2850] hover:bg-[#1a386d] text-white text-sm font-bold shadow-lg shadow-[#0F2850]/30 transition-all transform hover:-translate-y-0.5">Sign Up</button>
                     </>
                   )}
                 </div>
@@ -292,7 +292,7 @@ export default function App() {
                   ) : (
                     <>
                       <button onClick={() => navigateTo('login')} className="text-sm font-bold text-blue-600 text-center py-2">Log In</button>
-                      <a href="/register" className="py-3.5 rounded-full bg-[#0F2850] text-white text-sm font-bold text-center">Sign Up</a>
+                      <button onClick={() => navigateTo('signup')} className="py-3.5 rounded-full bg-[#0F2850] text-white text-sm font-bold text-center">Sign Up</button>
                     </>
                   )}
                 </div>
