@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 
 import { useApi } from '../lib/useApi';
+import RincianPertemuan from '../components/RincianPertemuan';
 import ApiState from '../components/ApiState';
 function DaftarSilabusKursusView({ apiData, reload }) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -61,21 +62,7 @@ function DaftarSilabusKursusView({ apiData, reload }) {
             
             <div className="p-6 overflow-y-auto">
               {selectedRPP.rpp.pertemuan.length > 0 ? (
-                <div className="space-y-4">
-                  {selectedRPP.rpp.pertemuan.map((item, idx) => (
-                    <div key={idx} className="flex items-start gap-4 p-4 border border-slate-100 rounded-2xl hover:border-[#7B61FF]/30 hover:bg-slate-50 transition-colors group">
-                      <div className="w-10 h-10 bg-slate-100 text-slate-500 font-bold rounded-xl flex items-center justify-center shrink-0 group-hover:bg-[#7B61FF] group-hover:text-white transition-colors">
-                        P{item.no}
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-slate-800 text-sm mb-1">{item.topik}</h4>
-                        <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-                          <Clock className="w-3.5 h-3.5" /> {item.durasi}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <RincianPertemuan path={`/sekolah/kursus/${selectedRPP.id}/pertemuan`} />
               ) : (
                 <div className="text-center py-10 flex flex-col items-center">
                   <AlertCircle className="w-12 h-12 text-slate-300 mb-3" />
@@ -248,15 +235,6 @@ function DaftarSilabusKursusView({ apiData, reload }) {
       </div>
 
     </div>
-  );
-}
-
-// Komponen Ikon Clock (Digunakan di Modal RPP)
-function Clock(props) {
-  return (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-    </svg>
   );
 }
 

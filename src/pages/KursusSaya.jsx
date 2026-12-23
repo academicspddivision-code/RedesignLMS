@@ -11,6 +11,7 @@ import {
 import { api } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import ApiState from '../components/ApiState';
+import RincianPertemuan from '../components/RincianPertemuan';
 
 const fileTypeOf = (name = '') => {
   if (/\.pdf($|\?)/i.test(name)) return 'pdf';
@@ -661,6 +662,7 @@ function KursusSayaView({ apiData, reload }) {
 
     const tabs = [
       { id: 'overview', label: 'Overview', icon: Info },
+      { id: 'rincian', label: 'Rincian Pertemuan', icon: ClipboardList },
       { id: 'meetings', label: 'Meetings', icon: Calendar },
       { id: 'silabus', label: 'Silabus', icon: FileText },
       { id: 'assignment', label: 'Assignment', icon: ClipboardList },
@@ -712,6 +714,9 @@ function KursusSayaView({ apiData, reload }) {
             </div>
           </div>
         )}
+
+        {/* RINCIAN PERTEMUAN: diisi admin, baca saja */}
+        {activeTab === 'rincian' && <RincianPertemuan path={`/mentor/kelas/${selectedKelas.id}/pertemuan`} showOwn />}
 
         {/* MEETINGS */}
         {activeTab === 'meetings' && (

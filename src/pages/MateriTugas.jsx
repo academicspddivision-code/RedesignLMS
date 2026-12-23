@@ -13,6 +13,7 @@ import {
 
 import { api } from '../lib/api';
 import { useApi } from '../lib/useApi';
+import RincianPertemuan from '../components/RincianPertemuan';
 import { takeFocusTarget } from '../lib/ui';
 import ApiState from '../components/ApiState';
 // ===== DATA LESSONS (Grouped per Pertemuan, Mix Video + Slide) =====
@@ -342,6 +343,7 @@ function MateriTugasView({ apiData, reload, onSelectCourse, startView = 'grid' }
         {/* TABS */}
         <div className="flex gap-3 md:gap-6 border-b border-slate-200 mb-6 md:mb-8 overflow-x-auto hide-scrollbar pb-1">
           <button onClick={() => setActiveTab('overview')} className={`pb-4 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors whitespace-nowrap ${activeTab === 'overview' ? 'border-[#7B61FF] text-[#7B61FF]' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>Overview & RPP</button>
+          <button onClick={() => setActiveTab('pertemuan')} className={`pb-4 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors whitespace-nowrap ${activeTab === 'pertemuan' ? 'border-[#7B61FF] text-[#7B61FF]' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>Pertemuan</button>
           <button onClick={() => setActiveTab('kurikulum')} className={`pb-4 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors whitespace-nowrap ${activeTab === 'kurikulum' ? 'border-[#7B61FF] text-[#7B61FF]' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>Kurikulum & Modul</button>
           <button onClick={() => setActiveTab('upload')} className={`pb-4 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'upload' ? 'border-[#7B61FF] text-[#7B61FF]' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
             <UploadCloud className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Upload Tugas
@@ -352,6 +354,9 @@ function MateriTugasView({ apiData, reload, onSelectCourse, startView = 'grid' }
             {projectSubmitted ? <span className="bg-emerald-100 text-emerald-600 text-[9px] px-1.5 py-0.5 rounded-md font-bold">Submitted</span> : <span className="bg-amber-100 text-amber-600 text-[9px] px-1.5 py-0.5 rounded-md font-bold">Wajib</span>}
           </button>
         </div>
+
+        {/* TAB PERTEMUAN: tujuan, kegiatan, dan lampiran tiap sesi */}
+        {activeTab === 'pertemuan' && COURSE && <RincianPertemuan path={`/peserta/kursus/${COURSE.id}/pertemuan`} showOwn />}
 
         {/* TAB OVERVIEW */}
         {activeTab === 'overview' && (

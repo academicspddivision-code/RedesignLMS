@@ -20,6 +20,7 @@ import AdminResourcePage from './pages/admin/AdminResourcePage';
 import { RESOURCE_CONFIGS } from './pages/admin/resources';
 import KenaikanSemester from './pages/admin/KenaikanSemester';
 import PemindahanSemester from './pages/admin/PemindahanSemester';
+import KursusAdmin from './pages/admin/KursusAdmin';
 import Infografis from './pages/admin/Infografis';
 import MentorNotes from './pages/admin/MentorNotes';
 import LaporanNilaiAdmin from './pages/admin/LaporanNilaiAdmin';
@@ -85,7 +86,8 @@ export default function App() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const navigateTo = useCallback((page, _roleOverride = null, { replace = false } = {}) => {
+  // search: query string of the target page, e.g. '?course_id=12' (admin pages keep their state there)
+  const navigateTo = useCallback((page, _roleOverride = null, { replace = false, search = '' } = {}) => {
     setCurrentPage(page);
     setIsMobileMenuOpen(false);
     setIsMobileSidebarOpen(false);
@@ -93,7 +95,11 @@ export default function App() {
     if (typeof window !== 'undefined') {
       const targetPath = pathnameForPage(page);
       if (window.location.pathname !== targetPath) {
-        window.history[replace ? 'replaceState' : 'pushState']({ page }, '', targetPath);
+        window.history[replace ? 'replaceState' : 'pushState']({ page }, '', targetPath + search);
+      } else if (window.location.search !== search) {
+        // Same page, other sub-view (e.g. sidebar click while a detail is open): tell the page
+        window.history[replace ? 'replaceState' : 'pushState']({ page }, '', targetPath + search);
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { page } }));
       }
     }
   }, []);
@@ -321,6 +327,7 @@ export default function App() {
                 // ================= ADMIN =================
                 case 'persetujuan-akun': return <PersetujuanAkun />;
                 case 'kelola-data': return <KelolaDataAlias navigateTo={navigateTo} />;
+                case 'admin-kursus': return <KursusAdmin onNavigate={navigateTo} />;
                 case 'admin-kenaikan': return <KenaikanSemester />;
                 case 'admin-pemindahan': return <PemindahanSemester />;
                 case 'admin-infografis': return <Infografis />;
