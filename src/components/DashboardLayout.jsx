@@ -77,9 +77,8 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
         {
           id: 'grp-course', label: 'Course Management', icon: GraduationCap, hasSubmenu: true,
           subMenus: [
-            { id: 'admin-kursus', label: 'Data Kursus' },
+            { id: 'admin-kursus', label: 'Kursus & Pertemuan' },
             { id: 'admin-projects', label: 'Data Projects' },
-            { id: 'admin-sertifikat', label: 'Data Sertifikat' },
           ],
         },
         {
@@ -89,22 +88,11 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
             { id: 'admin-mentor-notes', label: 'Mentor Notes' },
           ],
         },
-        {
-          id: 'grp-attendance', label: 'Attendance Management', icon: ClipboardCheck, hasSubmenu: true,
-          subMenus: [{ id: 'admin-absensi', label: 'Data Absensi' }],
-        },
-        {
-          id: 'grp-report', label: 'Report Management', icon: BarChart3, hasSubmenu: true,
-          subMenus: [{ id: 'admin-laporan-nilai', label: 'Data Laporan Nilai' }],
-        },
-        {
-          id: 'grp-eraport', label: 'E-Raport', icon: FileBadge, hasSubmenu: true,
-          subMenus: [{ id: 'admin-eraport', label: 'E-Raport' }],
-        },
-        {
-          id: 'grp-helpdesk', label: 'Helpdesk Management', icon: LifeBuoy, hasSubmenu: true,
-          subMenus: [{ id: 'admin-helpdesk', label: 'Helpdesk' }],
-        },
+        { id: 'admin-absensi', label: 'Rekap Absensi', icon: ClipboardCheck },
+        { id: 'admin-laporan-nilai', label: 'Laporan Nilai', icon: BarChart3 },
+        { id: 'admin-eraport', label: 'Kelola Rapor', icon: FileBadge },
+        { id: 'admin-sertifikat', label: 'Kelola Sertifikat', icon: Award },
+        { id: 'admin-helpdesk', label: 'Helpdesk', icon: LifeBuoy },
         { id: 'biodata', label: 'Biodata', icon: UserCircle },
       ];
     }

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ClipboardCheck, Download, GraduationCap, Image as ImageIcon, ListChecks, Loader2, RotateCcw, Users } from 'lucide-react';
 import { useApi } from '../../lib/useApi';
+import { Kelayakan } from './rapor';
 import {
   PageHeader, Card, Spinner, ErrorBox, EmptyRow, Pager, SearchInput, StatusBadge, Badge, Dash, useDebounced, useToast, Toasts,
   downloadFile, apiUrl, inputCls, btnPrimary, btnGhost, iconBtn, th, td,
@@ -59,6 +60,50 @@ function PerPertemuan({ rows, aktif, onPilih }) {
                   <td className={`${td} text-right tabular-nums whitespace-nowrap`}>{m.siswa.hadir} / {m.siswa.izin} / {m.siswa.sakit} / {m.siswa.alfa}</td>
                   <td className={`${td} text-right tabular-nums`}>{m.belumAbsen}</td>
                   <td className={`${td} text-right tabular-nums font-semibold`}>{persen(m.siswa.persen)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** How the attendance of this course feeds the rapor and certificate. Information only. */
+function KelayakanSiswa({ courseId, onNavigate }) {
+  const { data, error, reload } = useApi('/admin/rekap-absensi/kelayakan', { course_id: courseId });
+  const [semua, setSemua] = useState(false);
+  if (error) return <ErrorBox error={error} onRetry={reload} />;
+  if (!data) return null;
+  const cek = data.siswa.filter((s) => !s.kelayakan.layak);
+  const rows = semua ? data.siswa : cek;
+  return (
+    <Card className="overflow-hidden">
+      <div className="px-5 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-bold text-slate-800">Kelayakan rapor & sertifikat</h2>
+          <p className="text-sm text-slate-500">{data.siswa.length - cek.length} dari {data.siswa.length} siswa memenuhi kehadiran {data.batas.kehadiran}% dan nilai {data.batas.nilai}. Hanya sebagai pengingat, tidak menghalangi penerbitan.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={btnGhost} onClick={() => setSemua((v) => !v)}>{semua ? 'Hanya yang perlu dicek' : 'Tampilkan semua'}</button>
+          <button type="button" className={btnGhost} onClick={() => onNavigate('admin-eraport', null, { search: `?course_id=${courseId}` })}>Kelola rapor</button>
+          <button type="button" className={btnGhost} onClick={() => onNavigate('admin-sertifikat', null, { search: `?tab=terbitkan&course_id=${courseId}` })}>Terbitkan sertifikat</button>
+        </div>
+      </div>
+      {rows.length === 0 ? <EmptyRow text={data.siswa.length ? 'Semua siswa memenuhi batas minimal.' : 'Belum ada siswa aktif di kursus ini.'} /> : (
+        <div className="overflow-x-auto max-h-[360px]">
+          <table className="min-w-full divide-y divide-slate-100">
+            <thead className="bg-slate-50 sticky top-0"><tr><th className={th}>Siswa</th><th className={`${th} text-right`}>Kehadiran</th><th className={`${th} text-right`}>Nilai</th><th className={th}>Kelayakan</th><th className={th}>Rapor</th><th className={th}>Sertifikat</th></tr></thead>
+            <tbody className="divide-y divide-slate-100">
+              {rows.map((s) => (
+                <tr key={s.id}>
+                  <td className={`${td} font-semibold text-slate-800`}>{s.nama}</td>
+                  <td className={`${td} text-right tabular-nums`}>{persen(s.kelayakan.kehadiran)}</td>
+                  <td className={`${td} text-right tabular-nums`}>{s.kelayakan.nilai?.toLocaleString('id-ID') ?? '—'}</td>
+                  <td className={td}><Kelayakan k={s.kelayakan} />{s.kelayakan.catatan.length > 0 && <p className="text-xs text-slate-400 mt-1">{s.kelayakan.catatan.join(' · ')}</p>}</td>
+                  <td className={td}>{s.rapor ? <button type="button" className="text-[#6C63FF] font-semibold hover:underline" onClick={() => onNavigate('admin-eraport', null, { search: `?batch=${s.rapor.batchId}` })}>{s.rapor.terbit ? 'Terbit' : 'Draft'}</button> : <Dash />}</td>
+                  <td className={`${td} font-mono text-xs`}>{s.sertifikat || <Dash />}</td>
                 </tr>
               ))}
             </tbody>
@@ -144,6 +189,7 @@ export default function RekapAbsensi({ onNavigate }) {
             {f.peran !== 'mentor' && <KartuPeran label="Siswa" icon={Users} r={data.ringkasan.siswa} />}
           </div>
           {data.perPertemuan && <PerPertemuan rows={data.perPertemuan} aktif={f.meeting_id} onPilih={(id) => ubah({ meeting_id: String(id) })} />}
+          {f.course_id && f.peran !== 'mentor' && <KelayakanSiswa courseId={f.course_id} onNavigate={onNavigate} />}
           <Card className="overflow-hidden">
             {rows.length === 0 ? <EmptyRow text={aktif ? 'Tidak ada absensi yang cocok dengan filter.' : 'Belum ada absensi.'} /> : (
               <div className="overflow-x-auto">
