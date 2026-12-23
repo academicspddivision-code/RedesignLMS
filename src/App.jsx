@@ -21,6 +21,7 @@ import { RESOURCE_CONFIGS } from './pages/admin/resources';
 import KenaikanSemester from './pages/admin/KenaikanSemester';
 import PemindahanSemester from './pages/admin/PemindahanSemester';
 import KursusAdmin from './pages/admin/KursusAdmin';
+import SertifikatAdmin from './pages/admin/SertifikatAdmin';
 import RekapAbsensi from './pages/admin/RekapAbsensi';
 import Infografis from './pages/admin/Infografis';
 import MentorNotes from './pages/admin/MentorNotes';
@@ -63,6 +64,7 @@ import LaporanNilaiGuru from './pages/LaporanNilaiGuru';
 import HomePage from './pages/HomePage';
 import FaqPage from './pages/FaqPage';
 import TestimonialsPage from './pages/TestimonialsPage';
+import VerifikasiSertifikat from './pages/VerifikasiSertifikat';
 import SignUp from './pages/SignUp';
 import Login from './pages/Login';
 
@@ -305,6 +307,7 @@ export default function App() {
         {currentPage === 'home' && <HomePage />}
         {currentPage === 'faq' && <FaqPage />}
         {currentPage === 'testimonials' && <TestimonialsPage />}
+        {currentPage === 'verifikasi-sertifikat' && <VerifikasiSertifikat />}
 
         {currentPage === 'login' && (
           <Login navigateTo={navigateTo} onLoginSuccess={handleLoginSuccess} />
@@ -329,6 +332,7 @@ export default function App() {
                 case 'persetujuan-akun': return <PersetujuanAkun />;
                 case 'kelola-data': return <KelolaDataAlias navigateTo={navigateTo} />;
                 case 'admin-kursus': return <KursusAdmin onNavigate={navigateTo} />;
+                case 'admin-sertifikat': return <SertifikatAdmin />;
                 case 'admin-absensi': return <RekapAbsensi onNavigate={navigateTo} />;
                 case 'admin-kenaikan': return <KenaikanSemester />;
                 case 'admin-pemindahan': return <PemindahanSemester />;

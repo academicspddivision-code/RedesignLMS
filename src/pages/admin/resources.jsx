@@ -419,8 +419,8 @@ export const RESOURCE_CONFIGS = {
   },
 
   'admin-sertifikat': {
-    resource: 'sertifikat', title: 'Data Sertifikat', singular: 'Sertifikat', icon: Award,
-    subtitle: 'Sertifikat peserta untuk kursus atau kegiatan.',
+    resource: 'sertifikat', title: 'Unggahan manual', singular: 'Sertifikat', icon: Award,
+    subtitle: 'Sertifikat yang hanya menyimpan file atau link, tanpa PDF dan QR dari sistem.',
     searchPlaceholder: 'Cari kode sertifikat atau nama peserta…',
     titleOf: (r) => r.kode_sertifikat,
     filters: [

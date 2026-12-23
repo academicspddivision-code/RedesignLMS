@@ -1,6 +1,6 @@
 export const SPA_BASE_PATH = '/app';
 
-export const PUBLIC_PAGES = ['home', 'faq', 'testimonials', 'login', 'signup'];
+export const PUBLIC_PAGES = ['home', 'faq', 'testimonials', 'login', 'signup', 'verifikasi-sertifikat'];
 
 export const SHARED_DASHBOARD_PAGES = ['dashboard', 'biodata'];
 

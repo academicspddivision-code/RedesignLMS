@@ -1,15 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FileBadge, Plus, ArrowLeft, ShieldCheck, Send, RotateCcw, FileArchive, FileDown, Loader2, ChevronRight,
-  Pencil, Eye, Download, Printer,
+  Pencil, Eye, Download,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useApi } from '../../lib/useApi';
 import AdminResourcePage from './AdminResourcePage';
 import { RESOURCE_CONFIGS } from './resources';
+import { Kelayakan, PdfPreview } from './rapor';
 import {
   PageHeader, Card, Spinner, ErrorBox, Pager, EmptyRow, SearchInput, useDebounced, Field, Modal, ConfirmDialog,
-  inputCls, btnPrimary, btnGhost, th, td, Badge, StatusBadge, Stat, Note, useToast, Toasts, downloadFile, fetchBlob, iconBtn, apiUrl,
+  inputCls, btnPrimary, btnGhost, th, td, Badge, StatusBadge, Stat, Note, useToast, Toasts, downloadFile, iconBtn, apiUrl,
 } from './ui';
 
 /*
@@ -66,13 +67,6 @@ function BuatBatch({ onClose, onCreated, toast }) {
 
 const PREDIKAT = ['EXCELLENT', 'VERY GOOD', 'GOOD', 'AVERAGE'];
 const predikat = (v) => (v === '' || v === null || Number.isNaN(Number(v)) ? '' : v >= 95 ? PREDIKAT[0] : v >= 90 ? PREDIKAT[1] : v >= 80 ? PREDIKAT[2] : PREDIKAT[3]);
-
-/** Graduation indicator: information only, never blocks publishing. */
-export function Kelayakan({ k }) {
-  if (!k) return null;
-  const ket = k.catatan.join(' · ');
-  return <span title={ket || 'Kehadiran dan nilai memenuhi batas minimal'}><Badge tone={k.layak ? 'green' : 'amber'}>{k.layak ? 'Memenuhi' : 'Perlu dicek'}</Badge></span>;
-}
 
 function EditEntri({ batch, entri, onClose, onSaved, toast }) {
   const url = `/admin/eraport/batch/${batch}/entry/${entri.id}`;
@@ -141,29 +135,6 @@ function EditEntri({ batch, entri, onClose, onSaved, toast }) {
           </div>
         </form>
       )}
-    </Modal>
-  );
-}
-
-/** PDF shown inside the page (fetched with the session, also when the API is on another origin). */
-export function PdfPreview({ url, title, onClose }) {
-  const [src, setSrc] = useState(null);
-  const [error, setError] = useState(null);
-  const frame = useRef(null);
-  useEffect(() => {
-    let href;
-    let off = false;
-    fetchBlob(url).then(({ blob }) => { if (!off) { href = URL.createObjectURL(blob); setSrc(href); } }).catch((e) => { if (!off) setError(e); });
-    return () => { off = true; if (href) URL.revokeObjectURL(href); };
-  }, [url]);
-  return (
-    <Modal open size="xl" title={title} onClose={onClose} footer={src && (
-      <>
-        <a href={src} target="_blank" rel="noopener noreferrer" className={btnGhost}><Eye className="w-4 h-4" />Buka di tab baru</a>
-        <button type="button" className={btnPrimary} onClick={() => frame.current?.contentWindow?.print()}><Printer className="w-4 h-4" />Cetak</button>
-      </>
-    )}>
-      {error ? <ErrorBox error={error} /> : !src ? <Spinner text="Menyiapkan pratinjau…" /> : <iframe ref={frame} src={src} title={title} className="w-full h-[68vh] rounded-lg border border-slate-200" />}
     </Modal>
   );
 }

@@ -13,7 +13,7 @@ export const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-slate-200 t
 export const btnPrimary = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#6C63FF] text-white text-sm font-semibold hover:bg-[#5a52e0] disabled:opacity-50 disabled:cursor-not-allowed transition-colors';
 export const btnGhost = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors';
 export const btnDanger = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-50 transition-colors';
-export const iconBtn = 'p-2 rounded-lg text-slate-400 hover:text-[#6C63FF] hover:bg-[#6C63FF]/10 transition-colors disabled:opacity-40';
+export const iconBtn = 'align-middle p-2 rounded-lg text-slate-400 hover:text-[#6C63FF] hover:bg-[#6C63FF]/10 transition-colors disabled:opacity-40';
 export const th = 'px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap';
 export const td = 'px-4 py-3 text-sm text-slate-700 align-top';
 export const Dash = () => <span className="text-slate-300">—</span>;
@@ -70,7 +70,7 @@ export function StatusBadge({ value, label }) {
 export function SearchInput({ value, onChange, placeholder = 'Cari…', className = '' }) {
   return (
     <div className={`relative ${className}`}>
-      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+      <Search className="absolute left-3.5 top-[21px] -translate-y-1/2 w-4 h-4 text-slate-400" />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={`${inputCls} pl-10`} />
     </div>
   );
