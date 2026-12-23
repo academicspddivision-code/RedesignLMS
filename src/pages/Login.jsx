@@ -17,6 +17,9 @@ export default function Login({ navigateTo, onLoginSuccess }) {
   // ?daftar=pending: arrived from the old Blade /register form.
   const pendingNotice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('daftar') === 'pending';
 
+  // ?reset=ok: arrived from the password reset form.
+  const resetNotice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('reset') === 'ok';
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setErrorMessage('');
@@ -106,6 +109,12 @@ export default function Login({ navigateTo, onLoginSuccess }) {
               {pendingNotice && !errorMessage && (
                 <div className="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs md:text-sm">
                   Pendaftaran berhasil. Akun Anda menunggu persetujuan Admin sebelum bisa dipakai login.
+                </div>
+              )}
+
+              {resetNotice && !errorMessage && (
+                <div className="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs md:text-sm">
+                  Password berhasil diubah. Silakan login dengan password baru.
                 </div>
               )}
 
