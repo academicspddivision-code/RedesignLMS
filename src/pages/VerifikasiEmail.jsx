@@ -83,7 +83,7 @@ export default function VerifikasiEmail({ navigateTo }) {
           </button>
           <button
             type="button" onClick={check} disabled={Boolean(busy)}
-            className="w-full h-11 mt-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 text-[15px] font-bold transition-colors flex items-center justify-center gap-2"
+            className="w-full h-(--field) mt-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 text-[15px] font-bold transition-colors flex items-center justify-center gap-2"
           >
             {busy === 'cek' && <Loader2 className="w-5 h-5 animate-spin" />}
             <span>Saya Sudah Verifikasi</span>

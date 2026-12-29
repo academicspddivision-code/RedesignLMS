@@ -12,14 +12,14 @@ const FONT = { fontFamily: "'Segoe UI', system-ui, -apple-system, Roboto, sans-s
 
 // 16px on phones: iOS zooms the page into smaller inputs.
 export const inputCls = (err) =>
-  `w-full h-11 px-4 rounded-xl border ${err ? 'border-red-300 focus:border-red-400 focus:ring-red-100' : 'border-slate-200 focus:border-[#6C63FF] focus:ring-[#6C63FF]/15'} text-slate-900 text-base sm:text-[15px] focus:outline-none focus:ring-4 transition-all bg-white placeholder-slate-400 disabled:bg-slate-50 disabled:opacity-100`;
+  `w-full h-(--field) px-4 rounded-xl border ${err ? 'border-red-300 focus:border-red-400 focus:ring-red-100' : 'border-slate-200 focus:border-[#6C63FF] focus:ring-[#6C63FF]/15'} text-slate-900 text-base sm:text-[15px] focus:outline-none focus:ring-4 transition-all bg-white placeholder-slate-400 disabled:bg-slate-50 disabled:opacity-100`;
 
 export const labelCls = 'block text-sm leading-5 font-semibold text-slate-700 mb-1';
-export const titleCls = 'text-2xl sm:text-[26px] leading-9 font-bold text-[#1E293B]';
+export const titleCls = 'text-2xl sm:text-3xl leading-9 font-bold text-[#1E293B]';
 export const subtitleCls = 'text-sm leading-6 text-slate-500';
 export const linkCls = 'font-bold text-[#6C63FF] hover:underline';
 export const buttonCls =
-  'w-full h-11 mt-4 rounded-xl bg-[#6C63FF] hover:bg-[#5a51e8] disabled:opacity-60 disabled:cursor-not-allowed text-white text-[15px] font-bold shadow-lg shadow-[#6C63FF]/25 transition-colors flex items-center justify-center gap-2';
+  'w-full h-(--field) mt-4 rounded-xl bg-[#6C63FF] hover:bg-[#5a51e8] disabled:opacity-60 disabled:cursor-not-allowed text-white text-[15px] font-bold shadow-lg shadow-[#6C63FF]/25 transition-colors flex items-center justify-center gap-2';
 
 const TONES = {
   error: 'bg-red-50 border-red-200 text-red-700',
@@ -53,36 +53,39 @@ export function PasswordInput({ error, ...props }) {
   );
 }
 
-/** items: [{ mark, text }], shown at the bottom of the panel from tablet width up. */
-export default function AuthLayout({ title, description, items, onHome, children }) {
+/**
+ * items: [{ mark, text }], shown at the bottom of the panel from tablet width up.
+ * wideForm: long forms (sign-up) get a narrow panel and tighter fields; the others split the card in half.
+ */
+export default function AuthLayout({ title, description, items, onHome, wideForm = false, children }) {
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[#F0F2F8]" style={FONT}>
-      <header className="w-full max-w-[948px] mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 pt-4">
+    <div className="min-h-screen w-full flex flex-col bg-[#F0F2F8]" style={{ ...FONT, '--field': wideForm ? '44px' : '48px' }}>
+      <header className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-12 pt-3">
         <button type="button" onClick={onHome} className="flex items-center gap-4 sm:gap-6 min-w-0" aria-label="Ke beranda">
           {/* The file has a wide transparent margin, so it is scaled up inside a fixed box */}
-          <span className="w-12 h-10 sm:w-14 sm:h-11 shrink-0 flex items-center justify-center">
-            <img src={logoAnagata} alt="Logo Anagata Academy" className="h-10 sm:h-12 w-auto max-w-none scale-[1.9]" />
+          <span className="w-12 h-10 sm:w-16 sm:h-12 shrink-0 flex items-center justify-center">
+            <img src={logoAnagata} alt="Logo Anagata Academy" className="h-10 sm:h-14 w-auto max-w-none scale-[1.9]" />
           </span>
-          <img src={logoCodingmu} alt="Logo Codingmu" className="h-9 sm:h-10 w-auto object-contain" />
+          <img src={logoCodingmu} alt="Logo Codingmu" className="h-9 sm:h-11 w-auto object-contain" />
         </button>
         <button
           type="button" onClick={onHome}
-          className="shrink-0 h-10 px-3 sm:px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-bold shadow-sm transition-colors flex items-center gap-2"
+          className="shrink-0 h-10 px-3 sm:px-6 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-bold shadow-sm transition-colors flex items-center gap-2"
         >
           <ArrowLeft className="w-4 h-4" />
           <span><span className="hidden sm:inline">Kembali ke </span>Beranda</span>
         </button>
       </header>
 
-      <div className="flex-1 w-full flex items-center justify-center px-4 sm:px-6 py-5">
-        <main className="w-full max-w-md md:max-w-[900px] md:min-h-[480px] bg-white rounded-3xl shadow-xl shadow-[#6C63FF]/10 flex flex-col md:flex-row overflow-hidden">
-          <aside className="md:w-[240px] lg:w-[290px] shrink-0 relative overflow-hidden bg-gradient-to-br from-[#6C63FF] to-[#8B84FF] text-white p-5 md:p-6 lg:p-8 flex flex-col justify-between">
+      <div className="flex-1 w-full flex items-center justify-center px-4 sm:px-6 py-4">
+        <main className="w-full max-w-md md:max-w-5xl md:min-h-[610px] bg-white rounded-3xl shadow-xl shadow-[#6C63FF]/10 flex flex-col md:flex-row overflow-hidden">
+          <aside className={`${wideForm ? 'md:w-[240px] lg:w-[320px] md:p-6 lg:p-8' : 'md:w-1/2 md:p-8 lg:p-16'} shrink-0 relative overflow-hidden bg-gradient-to-br from-[#6C63FF] to-[#8B84FF] text-white p-5 flex flex-col justify-between`}>
             <div className="absolute -top-16 right-[-60px] w-48 h-48 rounded-full bg-white/10" />
             <div className="hidden md:block absolute -bottom-20 -left-10 w-56 h-56 rounded-full bg-white/10" />
             <div className="relative">
               <span className="inline-block bg-white/20 rounded-lg px-2.5 py-1 text-xs font-bold uppercase">Ruang Anagata</span>
-              <h1 className="text-xl md:text-2xl lg:text-[26px] leading-tight font-bold text-white mt-3 md:mt-5">{title}</h1>
-              <p className="text-sm lg:text-[15px] leading-6 text-white/80 mt-1.5 md:mt-2.5">{description}</p>
+              <h1 className={`text-xl ${wideForm ? 'md:text-2xl lg:text-3xl md:mt-5' : 'md:text-4xl lg:text-5xl md:mt-8'} leading-tight font-bold text-white mt-3`}>{title}</h1>
+              <p className="text-sm lg:text-[15px] leading-6 text-white/80 mt-1.5 md:mt-4">{description}</p>
             </div>
             <ol className="relative hidden md:block space-y-3 text-sm lg:text-[15px]">
               {items.map(({ mark, text }) => (
@@ -94,7 +97,7 @@ export default function AuthLayout({ title, description, items, onHome, children
             </ol>
           </aside>
 
-          <section className="flex-1 min-w-0 flex flex-col justify-center p-5 sm:p-6 lg:p-8">{children}</section>
+          <section className={`flex-1 min-w-0 flex flex-col justify-center p-5 sm:p-6 ${wideForm ? 'lg:p-8' : 'md:p-8 lg:p-16'}`}>{children}</section>
         </main>
       </div>
     </div>

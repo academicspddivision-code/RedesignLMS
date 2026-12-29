@@ -219,6 +219,7 @@ export default function SignUp({ navigateTo }) {
   }
   return (
     <AuthLayout
+      wideForm
       title="Daftar akun baru"
       description="Pilih peran, lengkapi data, lalu tunggu persetujuan Admin."
       items={STEPS}
