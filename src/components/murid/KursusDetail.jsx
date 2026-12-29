@@ -13,6 +13,7 @@ import MateriViewer from './MateriViewer';
 import KuisModal from './KuisModal';
 import DokumenModal from './DokumenModal';
 import BackButton from '../BackButton';
+import RincianPertemuan from '../RincianPertemuan';
 import AkunScratchCard from './AkunScratchCard';
 
 const HIJAU = 'bg-emerald-100 text-emerald-600';
@@ -117,6 +118,7 @@ export default function KursusDetail({ courseId, target, onKembali }) {
   const TABS = [
     ['overview', 'Overview & RPP'],
     ['kurikulum', 'Kurikulum & Modul'],
+    ...(courseId === DEMO_ID ? [] : [['pertemuan', 'Pertemuan']]),
     ['upload', 'Upload Tugas', UploadCloud, unggahan.length > 0 && (belum ? [`${belum} Pending`, KUNING] : ['Terkirim', HIJAU])],
     ['project', 'Project', Briefcase, project ? ['Submitted', HIJAU] : ['Wajib', KUNING]],
   ];
@@ -165,6 +167,7 @@ export default function KursusDetail({ courseId, target, onKembali }) {
 
       {tab === 'overview' && <OverviewTab overview={overview} curriculum={curriculum} onBukaRpp={bukaRpp} onBukaPertemuan={(id) => { setFokus({ id, n: Date.now() }); setTab('kurikulum'); }} />}
       {tab === 'kurikulum' && <KurikulumTab curriculum={curriculum} fokus={fokus} sibuk={sibuk} onToggle={toggle} onBukaMateri={setMateriId} onBukaTugas={bukaTugas} />}
+      {tab === 'pertemuan' && <RincianPertemuan path={`/peserta/kursus/${courseId}/pertemuan`} showOwn />}
       {(tab === 'upload' || tab === 'project') && <AkunScratchCard notify={notify} />}
       {tab === 'upload' && <UploadTab courseId={courseId} tugas={unggahan} filter={filter} onHapusFilter={() => setFilter(null)} pilihan={tugasId} onPilih={setTugasId} onTerkirim={simpanTugas} notify={notify} />}
       {tab === 'project' && <ProjectTab courseId={courseId} judulKursus={overview.title} mentor={overview.mentor} project={project} notify={notify} onTerkirim={(p) => ubahKurikulum((c) => ({ ...c, project: p }))} />}

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  BookOpen, CalendarPlus, ExternalLink, Eye, FileText, Inbox, KeyRound, Loader2, Pencil, Presentation, Trash2, UserPlus,
+  BookOpen, ExternalLink, Eye, FileText, Inbox, KeyRound, Loader2, Pencil, Presentation, Trash2, UserPlus,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useApi } from '../../lib/useApi';
@@ -8,11 +8,11 @@ import { useParamUrl } from '../../lib/useParamUrl';
 import KelolaMateri from '../../components/guru/KelolaMateri';
 import { teksKapasitas } from '../../components/PilihSiswa';
 import PengajuanModal from '../../components/admin/PengajuanModal';
-import PertemuanModal from '../../components/admin/PertemuanModal';
 import ScratchModal, { ScratchBadge } from '../../components/admin/ScratchModal';
 import StokScratchModal from '../../components/admin/StokScratchModal';
 import TambahPesertaModal from '../../components/admin/TambahPesertaModal';
 import AdminResourcePage from './AdminResourcePage';
+import PertemuanKursus from './PertemuanKursus';
 import { RESOURCE_CONFIGS } from './resources';
 import {
   Badge, Card, ConfirmDialog, EmptyRow, ErrorBox, Field, Modal, PageHeader, SearchInput, Spinner, StatusBadge, Toasts,
@@ -21,7 +21,7 @@ import {
 import Halaman from '../../components/Halaman';
 
 /*
- * Admin: Data Kursus (list) and Detail Kursus (?kursus=ID): facts, documents, participants with
+ * Admin: Data Kursus (list) and Detail Kursus (?kursus=ID&tab=pertemuan|materi|project): facts, documents, participants with
  * their Scratch account, meetings, materials and projects.
  */
 
@@ -178,51 +178,6 @@ function Peserta({ kursus, opsi, reload, toast }) {
   );
 }
 
-function Pertemuan({ kursus, toast }) {
-  const { data, error, reload } = useApi(`/admin/kursus/${kursus.id}/pertemuan`);
-  const [modal, setModal] = useState(null); // 'baru' | 'banyak' | { ubah: row } | { hapus: row }
-  const rows = data?.data || [];
-  const nomor = rows.reduce((m, r) => Math.max(m, r.nomor), 0) + 1;
-  const hapus = async () => {
-    try {
-      const r = await api.delete(`/admin/kursus/${kursus.id}/pertemuan/${modal.hapus.id}`);
-      toast.ok(r.message);
-      reload();
-    } catch (err) { toast.err(err); }
-    setModal(null);
-  };
-  return (
-    <Card className="overflow-hidden">
-      <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100">
-        <div><h2 className="font-bold text-slate-800">Pertemuan</h2><p className="text-sm text-slate-500">{rows.length} pertemuan</p></div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={btnGhost} onClick={() => setModal('banyak')}><CalendarPlus className="w-4 h-4" />Buat beberapa</button>
-          <button type="button" className={btnPrimary} onClick={() => setModal('baru')}><CalendarPlus className="w-4 h-4" />Tambah Pertemuan</button>
-        </div>
-      </div>
-      {error ? <div className="p-4"><ErrorBox error={error} onRetry={reload} /></div> : !data ? <Spinner /> : rows.length === 0 ? <EmptyRow text="Belum ada pertemuan. Nilai dan absensi baru bisa diisi setelah pertemuan dibuat." /> : (
-        <Halaman rows={rows}>{(tampil) => (
-          <ul className="divide-y divide-slate-100">
-            {tampil.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 px-4 sm:px-5 py-3">
-                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#6C63FF]/10 text-[#6C63FF] text-sm font-bold flex items-center justify-center">P{m.nomor}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-slate-800 break-words">{m.judul}</p>
-                  <p className="text-xs text-slate-500">{[m.tanggalLabel || 'Tanggal belum diisi', m.jamMulai && `${m.jamMulai}${m.jamSelesai ? `–${m.jamSelesai}` : ''}`, `Hadir ${m.absenSiswa.hadir}/${m.absenSiswa.tercatat} siswa`].filter(Boolean).join(' · ')}</p>
-                </div>
-                <button type="button" className={iconBtn} aria-label={`Ubah pertemuan ${m.nomor}`} onClick={() => setModal({ ubah: m })}><Pencil className="w-4 h-4" /></button>
-                <button type="button" className={hapusIkon} aria-label={`Hapus pertemuan ${m.nomor}`} onClick={() => setModal({ hapus: m })}><Trash2 className="w-4 h-4" /></button>
-              </li>
-            ))}
-          </ul>
-        )}</Halaman>
-      )}
-      {(modal === 'baru' || modal === 'banyak' || modal?.ubah) && <PertemuanModal courseId={kursus.id} row={modal.ubah} nomor={nomor} banyak={modal === 'banyak'} toast={toast} onClose={() => setModal(null)} onSaved={reload} />}
-      {modal?.hapus && <ConfirmDialog open danger title={`Hapus pertemuan ${modal.hapus.nomor}?`} message="Pertemuan yang sudah punya absensi, nilai, tugas, atau materi tidak bisa dihapus." confirmLabel="Hapus" onConfirm={hapus} onClose={() => setModal(null)} />}
-    </Card>
-  );
-}
-
 function ProjectKursus({ courseId }) {
   const { data, error, reload } = useApi(`/admin/kursus/${courseId}/project`);
   if (error) return <ErrorBox error={error} onRetry={reload} />;
@@ -246,10 +201,14 @@ function ProjectKursus({ courseId }) {
   );
 }
 
-function DetailKursus({ id, onBack, toast }) {
+const TAB = [['peserta', 'Peserta'], ['pertemuan', 'Pertemuan'], ['materi', 'Materi & Slide'], ['project', 'Project']];
+const tabUrl = () => { const t = new URLSearchParams(window.location.search).get('tab'); return TAB.some(([k]) => k === t) ? t : 'peserta'; };
+
+function DetailKursus({ id, onBack, onNavigate, toast }) {
   const { data: k, error, reload } = useApi(`/admin/kursus/${id}/detail`);
   const [opsi, setOpsi] = useState({});
-  const [tab, setTab] = useState('peserta');
+  const [tab, setTab] = useState(tabUrl);
+  const pilihTab = (t) => { setTab(t); window.history.replaceState(window.history.state, '', `${window.location.pathname}?kursus=${id}${t === 'peserta' ? '' : `&tab=${t}`}`); };
   const [dokumen, setDokumen] = useState(false);
   useEffect(() => { api.get('/admin/r/kursus', { meta: 1 }).then((r) => setOpsi(r.options || {})).catch(() => {}); }, []);
   const notify = useCallback((t, m) => (t === 'error' ? toast.err(m) : toast.ok(m)), [toast.ok, toast.err]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -278,12 +237,12 @@ function DetailKursus({ id, onBack, toast }) {
         </div>
       </Card>
       <div role="tablist" className="flex gap-1 p-1 rounded-xl bg-white border border-slate-100 shadow-sm overflow-x-auto w-fit max-w-full">
-        {[['peserta', 'Peserta'], ['pertemuan', 'Pertemuan'], ['materi', 'Materi & Slide'], ['project', 'Project']].map(([key, l]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${tab === key ? 'bg-[#6C63FF] text-white' : 'text-slate-500 hover:text-slate-700'}`}>{l}</button>
+        {TAB.map(([key, l]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => pilihTab(key)} className={`px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${tab === key ? 'bg-[#6C63FF] text-white' : 'text-slate-500 hover:text-slate-700'}`}>{l}</button>
         ))}
       </div>
       {tab === 'peserta' && <Peserta kursus={k} opsi={opsi} reload={reload} toast={toast} />}
-      {tab === 'pertemuan' && <Pertemuan kursus={k} toast={toast} />}
+      {tab === 'pertemuan' && <PertemuanKursus courseId={k.id} onNavigate={onNavigate} toast={toast} />}
       {tab === 'materi' && <Card className="p-5"><KelolaMateri courseId={k.id} notify={notify} /></Card>}
       {tab === 'project' && <ProjectKursus courseId={k.id} />}
       {dokumen && <DokumenModal kursus={k} toast={toast} onClose={() => setDokumen(false)} onSaved={reload} />}
@@ -291,7 +250,7 @@ function DetailKursus({ id, onBack, toast }) {
   );
 }
 
-export default function KursusAdmin() {
+export default function KursusAdmin({ onNavigate }) {
   const [id, setId] = useParamUrl('kursus');
   const [modal, setModal] = useState(null); // 'stok' | 'pengajuan'
   const [pending, setPending] = useState(0);
@@ -320,7 +279,7 @@ export default function KursusAdmin() {
 
   return (
     <>
-      {id ? <DetailKursus key={id} id={id} toast={toast} onBack={() => setId('')} /> : <AdminResourcePage config={config} />}
+      {id ? <DetailKursus key={id} id={id} onNavigate={onNavigate} toast={toast} onBack={() => setId('')} /> : <AdminResourcePage config={config} />}
       {modal === 'stok' && <StokScratchModal toast={toast} onClose={() => setModal(null)} />}
       {modal === 'pengajuan' && <PengajuanModal toast={toast} onClose={() => setModal(null)} onSelesai={hitung} />}
       <Toasts {...toast} />

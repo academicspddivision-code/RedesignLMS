@@ -9,14 +9,15 @@ import ImporRaporModal from '../../components/admin/ImporRaporModal';
 import PdfModal from '../../components/PdfModal';
 import AdminResourcePage from './AdminResourcePage';
 import { RESOURCE_CONFIGS } from './resources';
+import { Kelayakan } from './rapor';
 import {
   PageHeader, Card, Spinner, ErrorBox, Pager, EmptyRow, SearchInput, useDebounced, Field, Modal, ConfirmDialog,
   inputCls, btnPrimary, btnGhost, iconBtn, th, td, Badge, StatusBadge, Stat, Note, useToast, Toasts, downloadFile,
 } from './ui';
 
 /*
- * Admin: E-Raport. Batches (create -> validate/sync -> publish -> reopen, ZIP/PDF downloads)
- * through the classic EraportBatchController, and template settings (resource "eraport-template").
+ * Admin: Kelola Rapor. Batches (create -> validate/sync -> edit per student -> publish -> reopen,
+ * preview, CSV/ZIP/PDF downloads) and template settings (resource "eraport-template").
  */
 
 const STATUS = { DRAFT: 'Draft', VALIDATING: 'Validasi', READY: 'Siap terbit', PUBLISHED: 'Terbit' };
@@ -121,7 +122,7 @@ function BatchDetail({ id, onBack, toast }) {
             <table className="min-w-full divide-y divide-slate-100">
               <thead className="bg-slate-50"><tr>
                 <th className={th}>Peserta</th><th className={`${th} text-right`}>Nilai project</th><th className={th}>Logika</th><th className={th}>Kreativitas</th>
-                <th className={`${th} text-right`}>H / S / I / A</th><th className={th}>Status</th><th className={`${th} text-right`}>Aksi</th>
+                <th className={`${th} text-right`}>H / S / I / A</th><th className={th}>Kelayakan</th><th className={th}>Status</th><th className={`${th} text-right`}>Aksi</th>
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {data.entri.map((e) => (
@@ -131,6 +132,7 @@ function BatchDetail({ id, onBack, toast }) {
                     <td className={td}>{e.logika || '—'}</td>
                     <td className={td}>{e.kreativitas || '—'}</td>
                     <td className={`${td} text-right tabular-nums whitespace-nowrap`}>{e.hadir} / {e.sakit} / {e.izin} / {e.alpha}</td>
+                    <td className={td}><Kelayakan k={e.kelayakan} />{e.kelayakan && !e.kelayakan.layak && <p className="text-xs text-slate-500 mt-1 max-w-[220px]">{e.kelayakan.catatan[0]}</p>}</td>
                     <td className={td}><div className="flex flex-wrap gap-1">{e.terkunci ? <Badge tone="green">Terkunci</Badge> : <Badge tone="slate">Terbuka</Badge>}{e.manual && <Badge tone="purple">Manual</Badge>}{e.lampiran && <Badge tone="blue"><Paperclip className="w-3 h-3" />PDF</Badge>}</div></td>
                     <td className={`${td} text-right whitespace-nowrap`}>
                       {!terbit && !e.terkunci && <button type="button" className={iconBtn} aria-label={`Isi rapor ${e.nama}`} title="Isi rapor" onClick={() => setModal({ isi: e })}><Pencil className="w-4 h-4" /></button>}
@@ -157,10 +159,12 @@ function BatchList({ onOpen, toast }) {
   const [qInput, setQInput] = useState('');
   const q = useDebounced(qInput.trim());
   const [status, setStatus] = useState('');
+  const [f, setF] = useState({ course_id: readParam('course_id') || '', kelas_id: '', semester_id: '' });
+  const { data: meta } = useApi('/admin/eraport/meta');
   const [page, setPage] = useState(1);
   const [buat, setBuat] = useState(false);
-  useEffect(() => { setPage(1); }, [q, status]);
-  const query = useMemo(() => ({ q, status, page }), [q, status, page]);
+  useEffect(() => { setPage(1); }, [q, status, f]);
+  const query = useMemo(() => ({ q, status, page, ...f }), [q, status, page, f]);
   const { data, loading, error, reload } = useApi('/admin/eraport/batch', query);
   const rows = data?.data || [];
 
@@ -172,8 +176,13 @@ function BatchList({ onOpen, toast }) {
         ))}
       </div>
       <Card className="overflow-hidden">
-        <div className="p-4 flex flex-col md:flex-row gap-3 border-b border-slate-100">
-          <SearchInput value={qInput} onChange={setQInput} placeholder="Cari kursus atau semester…" className="flex-1" />
+        <div className="p-4 flex flex-wrap gap-3 border-b border-slate-100">
+          <SearchInput value={qInput} onChange={setQInput} placeholder="Cari kursus atau semester…" className="flex-1 min-w-[220px]" />
+          {[['course_id', 'Semua kursus', 'kursus'], ['kelas_id', 'Semua kelas', 'kelas'], ['semester_id', 'Semua periode', 'semester']].map(([k, l, o]) => (
+            <select key={k} aria-label={l} value={f[k]} onChange={(e) => setF((s) => ({ ...s, [k]: e.target.value }))} className={`${inputCls} md:!w-44`}>
+              <option value="">{l}</option>{(meta?.[o] || []).map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
+            </select>
+          ))}
           <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className={`${inputCls} md:!w-44`}>
             <option value="">Semua status</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
@@ -226,7 +235,7 @@ export default function ERaportAdmin() {
     <div className="space-y-5 pb-10">
       {!batch && (
         <>
-          <PageHeader icon={FileBadge} title="E-Raport" subtitle="Kelola batch rapor per kursus & semester, dan pengaturan template." />
+          <PageHeader icon={FileBadge} title="Kelola Rapor" subtitle="Isi, periksa, dan terbitkan rapor per kursus dan semester." />
           <div className="inline-flex p-1 rounded-xl bg-white border border-slate-100 shadow-sm" role="tablist">
             {[['batch', 'Batch rapor'], ['template', 'Template']].map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => push(k, null)} className={`px-4 py-2 rounded-lg text-sm font-semibold ${tab === k ? 'bg-[#6C63FF] text-white' : 'text-slate-500 hover:text-slate-700'}`}>{l}</button>

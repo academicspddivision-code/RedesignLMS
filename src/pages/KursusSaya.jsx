@@ -15,6 +15,7 @@ import KelolaTugas from '../components/guru/KelolaTugas';
 import TambahKelasModal from '../components/guru/TambahKelasModal';
 import BackButton from '../components/BackButton';
 import Halaman from '../components/Halaman';
+import RincianPertemuan from '../components/RincianPertemuan';
 
 // Turns GET /mentor/kelas/{id} into the page's per-meeting state maps
 function fromDetail(d) {
@@ -505,6 +506,7 @@ function KursusSayaView({ apiData, reload }) {
 
     const tabs = [
       { id: 'overview', label: 'Overview', icon: Info },
+      { id: 'rincian', label: 'Rincian Pertemuan', icon: ClipboardList },
       { id: 'meetings', label: 'Meetings', icon: Calendar },
       { id: 'silabus', label: 'Silabus', icon: FileText },
       { id: 'materi', label: 'Materi', icon: BookOpen },
@@ -557,6 +559,9 @@ function KursusSayaView({ apiData, reload }) {
             </div>
           </div>
         )}
+
+        {/* RINCIAN PERTEMUAN: diisi admin, baca saja */}
+        {activeTab === 'rincian' && <RincianPertemuan path={`/mentor/kelas/${selectedKelas.id}/pertemuan`} showOwn />}
 
         {/* MEETINGS */}
         {activeTab === 'meetings' && (

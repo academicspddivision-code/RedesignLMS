@@ -10,6 +10,8 @@ const KEADAAN = {
   tidakAda: [XCircle, 'Sertifikat tidak ditemukan', 'Periksa kembali kode QR atau link pada sertifikat.', 'bg-red-50 text-red-700'],
 };
 
+const tgl = (v) => (/^\d{4}-\d{2}-\d{2}/.test(v || '') ? new Date(`${v.slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : v);
+
 /** Public page behind the QR code: /app/verifikasi-sertifikat?token=... (GET /api/v1/sertifikat/verify/{token}) */
 export default function VerifikasiSertifikat() {
   const token = (new URLSearchParams(window.location.search).get('token') || '').trim();
@@ -18,7 +20,7 @@ export default function VerifikasiSertifikat() {
   if (!data && !hilang) return <div className="max-w-xl mx-auto px-4 py-16"><ApiState loading={loading || !error} error={error} reload={reload} /></div>;
 
   const [Icon, judul, teks, warna] = KEADAAN[hilang ? 'tidakAda' : data.valid ? 'sah' : data.diganti ? 'diganti' : 'dicabut'];
-  const rincian = data && !hilang ? [['Nama penerima', data.nama], ['Program', data.judul], ['Jenis', data.tipe], ['Nomor sertifikat', data.nomor], ['Tanggal terbit', data.tanggal], ['Ditandatangani oleh', [data.penandatangan, data.jabatan].filter(Boolean).join(', ')], ['Lembaga', data.lembaga]].filter(([, v]) => v) : [];
+  const rincian = data && !hilang ? [['Nama penerima', data.nama], ['Program', data.judul], ['Jenis', data.tipe], ['Nomor sertifikat', data.nomor], ['Tanggal terbit', tgl(data.tanggal)], ['Tanggal dicabut', tgl(data.dicabut)], ['Ditandatangani oleh', [data.penandatangan, data.jabatan].filter(Boolean).join(', ')], ['Penerbit', data.lembaga]].filter(([, v]) => v) : [];
   return (
     <div className="max-w-xl mx-auto px-4 py-10 md:py-16 font-sans">
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">

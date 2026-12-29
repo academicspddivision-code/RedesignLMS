@@ -5,6 +5,7 @@ import { berkas } from '../../lib/muridApi';
 import { useApi } from '../../lib/useApi';
 import { useParamUrl } from '../../lib/useParamUrl';
 import AdminResourcePage from './AdminResourcePage';
+import RekapAbsensi from './RekapAbsensi';
 import { RESOURCE_CONFIGS } from './resources';
 import { Badge, Card, Dash, EmptyRow, ErrorBox, PageHeader, Pager, SearchInput, Spinner, Stat, StatusBadge, iconBtn, inputCls, td, th, useDebounced } from './ui';
 
@@ -12,11 +13,12 @@ import { Badge, Card, Dash, EmptyRow, ErrorBox, PageHeader, Pager, SearchInput, 
  * Admin: Data Absensi. ?lihat= keeps what is open, so refresh, Back and shared links work:
  *   (none) all records, GET /admin/r/absensi          siswa | mentor  recap per person, GET /admin/rekap-absensi/orang
  *   absen-{id} one record, GET /admin/absensi/{id}    orang-{id}      recap of one person, GET /admin/rekap-absensi/orang/{id}
+ *   kursus    recap per course and meeting, GET /admin/rekap-absensi (RekapAbsensi.jsx)
  * A person's numbers come from the same rows as Riwayat Absensi (student) and Absensi Mentor (facilitator).
  */
 
 const PERAN = { siswa: 'Murid', mentor: 'Fasilitator' };
-const TAB = [['', 'Semua absensi'], ['siswa', 'Rekap Murid'], ['mentor', 'Rekap Fasilitator']];
+const TAB = [['', 'Semua absensi'], ['siswa', 'Rekap Murid'], ['mentor', 'Rekap Fasilitator'], ['kursus', 'Rekap per Kursus']];
 const STATUS = ['Hadir', 'Izin', 'Sakit', 'Tidak Hadir'];
 const JUMLAH = [['hadir', 'Hadir'], ['izin', 'Izin'], ['sakit', 'Sakit'], ['alfa', 'Tidak Hadir']];
 const tgl = (v, opsi = { day: 'numeric', month: 'short', year: 'numeric' }) => (v ? new Date(`${String(v).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', opsi) : null);
@@ -241,12 +243,12 @@ function DetailAbsen({ id, onBack, onBuka }) {
   );
 }
 
-export default function AbsensiAdmin() {
+export default function AbsensiAdmin({ onNavigate }) {
   const [lihat, setLihat] = useParamUrl('lihat');
   const jejak = useRef([]); // what was open before, for the back button
   const detail = /^(absen|orang)-(\d+)$/.exec(lihat);
   const tabTerakhir = useRef('');
-  if (!detail) { tabTerakhir.current = PERAN[lihat] ? lihat : ''; jejak.current = []; }
+  if (!detail) { tabTerakhir.current = TAB.some(([k]) => k === lihat) ? lihat : ''; jejak.current = []; }
   const tab = tabTerakhir.current;
 
   const buka = (v) => { jejak.current.push(lihat); setLihat(v); };
@@ -269,7 +271,8 @@ export default function AbsensiAdmin() {
     <>
       {/* The list stays mounted behind a detail, so its filter and page are kept */}
       <div className={detail ? 'hidden' : ''}>
-        {tab ? <RekapPerOrang key={tab} peran={tab} tabs={tabs} onBuka={buka} /> : <AdminResourcePage config={{ ...config, notice: tabs }} />}
+        {tab === 'kursus' ? <RekapAbsensi tabs={tabs} aktif={!detail} onBuka={buka} onNavigate={onNavigate} />
+          : tab ? <RekapPerOrang key={tab} peran={tab} tabs={tabs} onBuka={buka} /> : <AdminResourcePage config={{ ...config, notice: tabs }} />}
       </div>
       {detail?.[1] === 'absen' && <DetailAbsen key={lihat} id={detail[2]} onBack={kembali} onBuka={buka} />}
       {detail?.[1] === 'orang' && <RekapOrang key={lihat} id={detail[2]} onBack={kembali} onBuka={buka} />}

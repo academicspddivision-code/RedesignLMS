@@ -407,7 +407,7 @@ function AbsensiMentorView({ apiData, reload, onNavigate }) {
               >
                 <Printer className="w-3.5 h-3.5" /> Cetak
               </button>
-              {/* Check-in is done per meeting in "Absen Kursus" (photo + location) */}
+              {/* Check-in is done per meeting in "Absen Mengajar" (photo + location) */}
               {a.status === 'belum' && onNavigate && (
                 <button type="button"
                   onClick={() => { setDetailModal(null); onNavigate('absen-kursus'); }}

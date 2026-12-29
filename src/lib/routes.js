@@ -82,7 +82,11 @@ export function pageFromPathname(pathname = '/') {
     clean = clean.slice(1);
   }
 
-  const firstSegment = clean.split('/')[0];
+  const [firstSegment, second] = clean.split('/');
+  // Admin modules: /app/admin/kursus (the older /app/admin-kursus still works)
+  if (firstSegment === 'admin') {
+    return ALL_VALID_PAGES.includes(`admin-${second}`) ? `admin-${second}` : 'dashboard';
+  }
   return ALL_VALID_PAGES.includes(firstSegment) ? firstSegment : 'home';
 }
 
@@ -91,7 +95,7 @@ export function pageFromPathname(pathname = '/') {
  */
 export function pathnameForPage(page) {
   if (!page || page === 'home') return SPA_BASE_PATH;
-  return CUSTOM_PATHS[page] || `${SPA_BASE_PATH}/${page}`;
+  return CUSTOM_PATHS[page] || `${SPA_BASE_PATH}/${page.replace(/^admin-/, 'admin/')}`;
 }
 
 /**

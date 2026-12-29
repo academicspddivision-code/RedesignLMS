@@ -31,7 +31,7 @@ export function IsianCetak({ f, set, errors, templates }) {
 /** Issue certificates: target, printed text, then the students with their own name / code. */
 export default function TerbitkanSertifikat({ opsi, templates, onBack, onSaved, toast }) {
   const [jenis, setJenis] = useState('course_id');
-  const [target, setTarget] = useState('');
+  const [target, setTarget] = useState(() => new URLSearchParams(window.location.search).get('course_id') || '');
   const [f, setF] = useState({ template_id: templates.find((t) => t.aktif)?.id || '', judul: '', tanggal_terbit: hariIni(), penandatangan: opsi.terakhir.penandatangan || '', jabatan_penandatangan: opsi.terakhir.jabatan_penandatangan || '' });
   const { data: kandidat, error, loading, reload } = useApi(target ? '/admin/sertifikat/kandidat' : null, target ? { [jenis]: target } : undefined);
   const [pilih, setPilih] = useState([]);

@@ -355,8 +355,8 @@ export default function App() {
                 case 'admin-mentor-notes': return <MentorNotes />;
                 case 'admin-laporan-nilai': return <LaporanNilaiAdmin onNavigate={navigateTo} />;
                 case 'admin-eraport': return <ERaportAdmin />;
-                case 'admin-kursus': return <KursusAdmin />;
-                case 'admin-absensi': return <AbsensiAdmin />;
+                case 'admin-kursus': return <KursusAdmin onNavigate={navigateTo} />;
+                case 'admin-absensi': return <AbsensiAdmin onNavigate={navigateTo} />;
                 case 'admin-sertifikat': return <SertifikatAdmin />;
 
                 // ================= HALAMAN SISWA =================

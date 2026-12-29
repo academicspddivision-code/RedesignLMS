@@ -52,7 +52,7 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
         {
           id: 'grp-course', label: 'Course Management', icon: GraduationCap, hasSubmenu: true,
           subMenus: [
-            { id: 'admin-kursus', label: 'Data Kursus' },
+            { id: 'admin-kursus', label: 'Kursus & Pertemuan' },
             { id: 'admin-projects', label: 'Data Projects' },
           ],
         },
@@ -63,23 +63,11 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
             { id: 'admin-mentor-notes', label: 'Mentor Notes' },
           ],
         },
-        {
-          id: 'grp-attendance', label: 'Attendance Management', icon: ClipboardCheck, hasSubmenu: true,
-          subMenus: [{ id: 'admin-absensi', label: 'Data Absensi' }],
-        },
-        {
-          id: 'grp-report', label: 'Report Management', icon: BarChart3, hasSubmenu: true,
-          subMenus: [{ id: 'admin-laporan-nilai', label: 'Data Laporan Nilai' }],
-        },
-        {
-          id: 'grp-eraport', label: 'E-Raport', icon: FileBadge, hasSubmenu: true,
-          subMenus: [{ id: 'admin-eraport', label: 'E-Raport' }],
-        },
-        { id: 'admin-sertifikat', label: 'Sertifikat', icon: Award },
-        {
-          id: 'grp-helpdesk', label: 'Helpdesk Management', icon: LifeBuoy, hasSubmenu: true,
-          subMenus: [{ id: 'admin-helpdesk', label: 'Helpdesk' }],
-        },
+        { id: 'admin-absensi', label: 'Rekap Absensi', icon: ClipboardCheck },
+        { id: 'admin-laporan-nilai', label: 'Laporan Nilai', icon: BarChart3 },
+        { id: 'admin-eraport', label: 'Kelola Rapor', icon: FileBadge },
+        { id: 'admin-sertifikat', label: 'Kelola Sertifikat', icon: Award },
+        { id: 'admin-helpdesk', label: 'Helpdesk', icon: LifeBuoy },
         { id: 'biodata', label: 'Biodata', icon: UserCircle },
       ];
     }
@@ -115,15 +103,19 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
       return [
         { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
         { id: 'biodata', label: 'Biodata', icon: UserCircle },
+        { id: 'kursus-saya', label: 'Kursus Saya', icon: BookOpen },
         { id: 'project', label: 'Project', icon: Folder },
         {
-          id: 'absensi', label: 'Kursus', icon: BookOpen, hasSubmenu: true,
+          // Kehadiran mentor sendiri
+          id: 'grp-absensi-mentor', label: 'Absensi Mentor', icon: UserCheck, hasSubmenu: true,
           subMenus: [
-            { id: 'kursus-saya', label: 'Kursus Saya' },
+            { id: 'absen-kursus', label: 'Absen Mengajar' },
             { id: 'absen-kegiatan', label: 'Absen Kegiatan' },
-            { id: 'absen-kursus', label: 'Absen Kursus' }
+            { id: 'absensi-mentor', label: 'Riwayat Mengajar' }
           ]
         },
+        // Kehadiran siswa di kelas yang diampu
+        { id: 'absensi-siswa', label: 'Absensi Siswa', icon: ClipboardCheck },
         { id: 'catatan', label: 'Catatan', icon: FileText },
         // E-Raport khusus guru (file terpisah dari siswa)
         { id: 'e-raport-guru', label: 'E-Raport', icon: ClipboardList },
@@ -133,8 +125,6 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
             { id: 'laporan-guru', label: 'Laporan Lengkap' },
             // Laporan Nilai khusus guru: rekap + ekspor per kelas (halaman Blade /rekap-nilai)
             { id: 'laporan-nilai-guru', label: 'Laporan Nilai' },
-            { id: 'absensi-siswa', label: 'Absensi Siswa' },
-            { id: 'absensi-mentor', label: 'Absensi Mentor' }
           ]
         }
       ];
@@ -150,8 +140,8 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
       {
         id: 'absensi', label: 'Absensi', icon: CheckSquare, hasSubmenu: true,
         subMenus: [
-          { id: 'riwayat-absensi', label: 'Riwayat Absensi' },
-          { id: 'absen-hari-ini', label: 'Absen Hari Ini' }
+          { id: 'absen-hari-ini', label: 'Absen Hari Ini' },
+          { id: 'riwayat-absensi', label: 'Riwayat Absensi' }
         ]
       },
       { id: 'sertifikat', label: 'Sertifikat', icon: Award },

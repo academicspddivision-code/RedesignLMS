@@ -367,7 +367,7 @@ function SertifikatView({ apiData, reload, onNavigate }) {
                         Lanjutkan Kursus <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     ) : (
-                      <p className="w-full text-center bg-slate-50 text-slate-400 py-2.5 rounded-xl text-xs font-bold">{cert.status === 'DICABUT' ? 'Sertifikat dicabut' : 'Menunggu penerbitan'}</p>
+                      <p className="w-full text-center bg-slate-50 text-slate-400 py-2.5 rounded-xl text-xs font-bold">{cert.status === 'DICABUT' ? 'Hubungi admin untuk penggantian' : 'Menunggu penerbitan'}</p>
                     )
                   )}
                 </div>
