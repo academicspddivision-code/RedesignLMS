@@ -1,12 +1,11 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  Search, Download, Eye, Award, Filter, Medal, ChevronDown, 
-  X, User, Star, Clock, FileText, BarChart3, Loader2, CheckCircle2
-} from 'lucide-react';
+import { Search, Download, Eye, Award, ChevronDown, X, Clock, FileText, BarChart3, Loader2 } from 'lucide-react';
 
 import { useApi } from '../lib/useApi';
 import { avatarFor } from '../lib/avatar';
 import ApiState from '../components/ApiState';
+import { useToast } from '../components/Toast';
+import Halaman from '../components/Halaman';
 function ERaportSekolahView({ apiData, reload }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -19,7 +18,7 @@ function ERaportSekolahView({ apiData, reload }) {
 
   // State untuk Simulasi Download
   const [downloadingId, setDownloadingId] = useState(null);
-  const [showSuccessToast, setShowSuccessToast] = useState(false);
+  const [toast, notify] = useToast();
 
   // E-raport PUBLISHED peserta sekolah ini (eraports + eraport_entries), dari GET /api/v1/sekolah/eraport
   const studentsData = useMemo(
@@ -34,8 +33,8 @@ function ERaportSekolahView({ apiData, reload }) {
   // Logika Filter Dinamis
   const filteredStudents = useMemo(() => {
     return studentsData.filter(student => {
-      const matchSearch = student.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          student.id.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchSearch = String(student.name ?? '').toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          String(student.id ?? '').toLowerCase().includes(searchQuery.toLowerCase());
       const matchSemester = filterSemester === 'Semua' || student.semester === filterSemester;
       const matchProgram = filterProgram === 'Semua' || student.program === filterProgram;
       return matchSearch && matchSemester && matchProgram;
@@ -49,14 +48,13 @@ function ERaportSekolahView({ apiData, reload }) {
     e.stopPropagation();
     const row = studentsData.find((s) => s.id === id);
     if (!row?.downloadUrl) {
-      alert('PDF rapor belum tersedia untuk peserta ini.');
+      notify('error', 'PDF rapor belum tersedia untuk peserta ini.');
       return;
     }
     setDownloadingId(id);
     window.open(row.downloadUrl, '_blank');
     setDownloadingId(null);
-    setShowSuccessToast(true);
-    setTimeout(() => setShowSuccessToast(false), 3000);
+    notify('success', 'PDF rapor dibuka di tab baru.');
   };
 
   return (
@@ -65,12 +63,7 @@ function ERaportSekolahView({ apiData, reload }) {
       {/* ========================================================= */}
       {/* TOAST NOTIFIKASI SUKSES DOWNLOAD                          */}
       {/* ========================================================= */}
-      {showSuccessToast && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[60] bg-emerald-500 text-white px-6 py-3 rounded-2xl shadow-lg shadow-emerald-500/20 flex items-center gap-3 animate-in slide-in-from-top-10 fade-in duration-300">
-          <CheckCircle2 className="w-5 h-5" />
-          <span className="font-bold text-sm">PDF Raport berhasil diunduh!</span>
-        </div>
-      )}
+      {toast}
 
       {/* ========================================================= */}
       {/* MODAL: DETAIL RAPORT SISWA                                */}
@@ -84,7 +77,7 @@ function ERaportSekolahView({ apiData, reload }) {
                 <h2 className="text-xl font-bold text-slate-800">E-Raport Siswa</h2>
                 <p className="text-sm text-slate-500 mt-1">Daftar rapor, rekapitulasi nilai, dan pencapaian belajar siswa.</p>
               </div>
-              <button onClick={() => setSelectedStudent(null)} className="p-2.5 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors">
+              <button type="button" aria-label="Tutup" onClick={() => setSelectedStudent(null)} className="p-2.5 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors">
                 <X className="w-5 h-5 text-slate-600" />
               </button>
             </div>
@@ -233,13 +226,13 @@ function ERaportSekolahView({ apiData, reload }) {
         <div className="flex gap-3 relative">
           {/* Dropdown Semester */}
           <div className="relative">
-            <button onClick={() => setShowSemesterMenu(!showSemesterMenu)} className={`bg-white border text-slate-600 px-4 py-3 rounded-2xl text-sm font-bold flex items-center gap-2 shadow-sm hover:bg-slate-50 transition-colors ${filterSemester !== 'Semua' ? 'border-[#7B61FF] text-[#7B61FF]' : 'border-slate-200'}`}>
+            <button type="button" onClick={() => setShowSemesterMenu(!showSemesterMenu)} className={`bg-white border text-slate-600 px-4 py-3 rounded-2xl text-sm font-bold flex items-center gap-2 shadow-sm hover:bg-slate-50 transition-colors ${filterSemester !== 'Semua' ? 'border-[#7B61FF] text-[#7B61FF]' : 'border-slate-200'}`}>
               Semester: {filterSemester} <ChevronDown className="w-4 h-4" />
             </button>
             {showSemesterMenu && (
               <div className="absolute top-full right-0 mt-2 w-48 bg-white border border-slate-100 shadow-xl rounded-2xl p-2 z-20">
                 {listSemester.map(sem => (
-                  <button key={sem} onClick={() => { setFilterSemester(sem); setShowSemesterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm rounded-xl mb-1 ${filterSemester === sem ? 'bg-[#7B61FF]/10 text-[#7B61FF] font-bold' : 'text-slate-600 hover:bg-slate-50'}`}>
+                  <button type="button" key={sem} onClick={() => { setFilterSemester(sem); setShowSemesterMenu(false); }} className={`w-full text-left px-3 py-2 text-sm rounded-xl mb-1 ${filterSemester === sem ? 'bg-[#7B61FF]/10 text-[#7B61FF] font-bold' : 'text-slate-600 hover:bg-slate-50'}`}>
                     {sem}
                   </button>
                 ))}
@@ -249,13 +242,13 @@ function ERaportSekolahView({ apiData, reload }) {
 
           {/* Dropdown Program */}
           <div className="relative">
-            <button onClick={() => setShowProgramMenu(!showProgramMenu)} className={`bg-white border text-slate-600 px-4 py-3 rounded-2xl text-sm font-bold flex items-center gap-2 shadow-sm hover:bg-slate-50 transition-colors ${filterProgram !== 'Semua' ? 'border-[#7B61FF] text-[#7B61FF]' : 'border-slate-200'}`}>
+            <button type="button" onClick={() => setShowProgramMenu(!showProgramMenu)} className={`bg-white border text-slate-600 px-4 py-3 rounded-2xl text-sm font-bold flex items-center gap-2 shadow-sm hover:bg-slate-50 transition-colors ${filterProgram !== 'Semua' ? 'border-[#7B61FF] text-[#7B61FF]' : 'border-slate-200'}`}>
               Program: {filterProgram} <ChevronDown className="w-4 h-4" />
             </button>
             {showProgramMenu && (
               <div className="absolute top-full right-0 mt-2 w-56 bg-white border border-slate-100 shadow-xl rounded-2xl p-2 z-20">
                 {listProgram.map(prog => (
-                  <button key={prog} onClick={() => { setFilterProgram(prog); setShowProgramMenu(false); }} className={`w-full text-left px-3 py-2 text-sm rounded-xl mb-1 ${filterProgram === prog ? 'bg-[#7B61FF]/10 text-[#7B61FF] font-bold' : 'text-slate-600 hover:bg-slate-50'}`}>
+                  <button type="button" key={prog} onClick={() => { setFilterProgram(prog); setShowProgramMenu(false); }} className={`w-full text-left px-3 py-2 text-sm rounded-xl mb-1 ${filterProgram === prog ? 'bg-[#7B61FF]/10 text-[#7B61FF] font-bold' : 'text-slate-600 hover:bg-slate-50'}`}>
                     {prog}
                   </button>
                 ))}
@@ -270,86 +263,88 @@ function ERaportSekolahView({ apiData, reload }) {
       {/* ========================================================= */}
       <div className="px-6">
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto w-full">
-            <table className="w-full text-left border-collapse whitespace-nowrap">
-              <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  <th className="py-5 px-6">Rank</th>
-                  <th className="py-5 px-6">Peserta</th>
-                  <th className="py-5 px-6">Program / Kursus</th>
-                  <th className="py-5 px-6 text-center">Rata-rata Nilai</th>
-                  <th className="py-5 px-6 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {filteredStudents.length > 0 ? (
-                  filteredStudents.map((row) => (
-                    <tr key={row.id} className="hover:bg-slate-50 transition-colors group">
-                      <td className="py-4 px-6 align-middle">
-                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs ${row.peringkat === 1 ? 'bg-amber-100 text-amber-600' : row.peringkat === 2 ? 'bg-slate-200 text-slate-600' : row.peringkat === 3 ? 'bg-orange-100 text-orange-600' : 'bg-slate-50 text-slate-400'}`}>
-                          {row.peringkat}
-                        </div>
-                      </td>
-                      <td className="py-4 px-6 align-middle">
-                        <div className="flex items-center gap-3">
-                          <img src={row.avatar} alt="img" className="w-10 h-10 rounded-full bg-slate-100 object-cover" />
-                          <div>
-                            <p className="font-bold text-sm text-slate-800">{row.name}</p>
-                            <p className="text-[10px] text-slate-400 mt-0.5">{row.id}</p>
+          <Halaman rows={filteredStudents} awal={filteredStudents}>{(tampil) => (
+            <div className="overflow-x-auto w-full">
+              <table className="w-full text-left border-collapse whitespace-nowrap">
+                <thead>
+                  <tr className="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    <th className="py-5 px-6">Rank</th>
+                    <th className="py-5 px-6">Peserta</th>
+                    <th className="py-5 px-6">Program / Kursus</th>
+                    <th className="py-5 px-6 text-center">Rata-rata Nilai</th>
+                    <th className="py-5 px-6 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {filteredStudents.length > 0 ? (
+                    tampil.map((row) => (
+                      <tr key={row.id} className="hover:bg-slate-50 transition-colors group">
+                        <td className="py-4 px-6 align-middle">
+                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs ${row.peringkat === 1 ? 'bg-amber-100 text-amber-600' : row.peringkat === 2 ? 'bg-slate-200 text-slate-600' : row.peringkat === 3 ? 'bg-orange-100 text-orange-600' : 'bg-slate-50 text-slate-400'}`}>
+                            {row.peringkat}
                           </div>
-                        </div>
-                      </td>
-                      <td className="py-4 px-6 align-middle">
-                        <p className="font-bold text-sm text-slate-700">{row.program}</p>
-                        <p className="text-[10px] text-slate-400 mt-0.5">{row.semester}</p>
-                      </td>
-                      <td className="py-4 px-6 align-middle">
-                        <div className="flex items-center justify-center gap-3 w-40 mx-auto">
-                           <div className="w-full bg-slate-100 rounded-full h-2">
-                             <div className={`h-2 rounded-full ${row.rataRata >= 90 ? 'bg-emerald-500' : row.rataRata >= 80 ? 'bg-[#7B61FF]' : 'bg-amber-500'}`} style={{ width: `${row.rataRata}%` }}></div>
-                           </div>
-                           <span className="font-bold text-sm text-slate-700 w-6">{row.rataRata}</span>
-                        </div>
-                      </td>
-                      <td className="py-4 px-6 align-middle text-right">
-                        <div className="flex items-center justify-end gap-2 relative">
-                          <button onClick={() => setSelectedStudent(row)} className="p-2.5 bg-white border border-slate-200 hover:border-[#7B61FF]/50 text-slate-600 hover:text-[#7B61FF] rounded-xl transition-all shadow-sm">
-                            <Eye className="w-4 h-4" />
-                          </button>
+                        </td>
+                        <td className="py-4 px-6 align-middle">
+                          <div className="flex items-center gap-3">
+                            <img src={row.avatar} alt="img" className="w-10 h-10 rounded-full bg-slate-100 object-cover" />
+                            <div>
+                              <p className="font-bold text-sm text-slate-800">{row.name}</p>
+                              <p className="text-[10px] text-slate-400 mt-0.5">{row.id}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-4 px-6 align-middle">
+                          <p className="font-bold text-sm text-slate-700">{row.program}</p>
+                          <p className="text-[10px] text-slate-400 mt-0.5">{row.semester}</p>
+                        </td>
+                        <td className="py-4 px-6 align-middle">
+                          <div className="flex items-center justify-center gap-3 w-40 mx-auto">
+                             <div className="w-full bg-slate-100 rounded-full h-2">
+                               <div className={`h-2 rounded-full ${row.rataRata >= 90 ? 'bg-emerald-500' : row.rataRata >= 80 ? 'bg-[#7B61FF]' : 'bg-amber-500'}`} style={{ width: `${row.rataRata}%` }}></div>
+                             </div>
+                             <span className="font-bold text-sm text-slate-700 w-6">{row.rataRata}</span>
+                          </div>
+                        </td>
+                        <td className="py-4 px-6 align-middle text-right">
+                          <div className="flex items-center justify-end gap-2 relative">
+                            <button type="button" aria-label="Lihat detail" onClick={() => setSelectedStudent(row)} className="p-2.5 bg-white border border-slate-200 hover:border-[#7B61FF]/50 text-slate-600 hover:text-[#7B61FF] rounded-xl transition-all shadow-sm">
+                              <Eye className="w-4 h-4" />
+                            </button>
                           
-                          {/* Tombol dengan Animasi Loading */}
-                          <button 
-                            onClick={(e) => handleDownload(e, row.id)}
-                            disabled={downloadingId === row.id}
-                            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all transform shadow-md ${
-                              downloadingId === row.id 
-                                ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none' 
-                                : 'bg-[#7B61FF] hover:bg-[#684be3] hover:-translate-y-0.5 text-white shadow-[#7B61FF]/30'
-                            }`}
-                          >
-                            {downloadingId === row.id ? (
-                              <><Loader2 className="w-4 h-4 animate-spin" /> Mengunduh...</>
-                            ) : (
-                              <><Download className="w-4 h-4" /> Unduh</>
-                            )}
-                          </button>
+                            {/* Tombol dengan Animasi Loading */}
+                            <button type="button" 
+                              onClick={(e) => handleDownload(e, row.id)}
+                              disabled={downloadingId === row.id}
+                              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all transform shadow-md ${
+                                downloadingId === row.id 
+                                  ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none' 
+                                  : 'bg-[#7B61FF] hover:bg-[#684be3] hover:-translate-y-0.5 text-white shadow-[#7B61FF]/30'
+                              }`}
+                            >
+                              {downloadingId === row.id ? (
+                                <><Loader2 className="w-4 h-4 animate-spin" /> Mengunduh...</>
+                              ) : (
+                                <><Download className="w-4 h-4" /> Unduh</>
+                              )}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="5" className="py-16 text-center text-slate-400 text-sm">
+                        <div className="flex flex-col items-center justify-center">
+                          <FileText className="w-8 h-8 text-slate-300 mb-3" />
+                          <p>Belum ada data yang cocok dengan filter yang dipilih.</p>
                         </div>
                       </td>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="5" className="py-16 text-center text-slate-400 text-sm">
-                      <div className="flex flex-col items-center justify-center">
-                        <FileText className="w-8 h-8 text-slate-300 mb-3" />
-                        <p>Belum ada data yang cocok dengan filter yang dipilih.</p>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}</Halaman>
         </div>
       </div>
     </div>

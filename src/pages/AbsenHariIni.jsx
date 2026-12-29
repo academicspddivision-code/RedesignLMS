@@ -31,7 +31,7 @@ function AbsenHariIniView({ apiData, reload }) {
   const keyOf = (o) => `${o.type}-${o.id}`;
   const pending = options.filter((o) => !o.sudahAbsen);
   const selected = options.find((o) => keyOf(o) === selectedKey) || null;
-  const visible = options.filter((o) => o.nama.toLowerCase().includes(search.toLowerCase()));
+  const visible = options.filter((o) => String(o.nama ?? '').toLowerCase().includes(search.toLowerCase()));
 
   // Pick the first class/activity not yet attended by default
   useEffect(() => {

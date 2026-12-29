@@ -6,6 +6,7 @@ import {
   PageHeader, Card, Spinner, ErrorBox, Field, inputCls, btnPrimary, btnGhost, th, td, Stat, Note, EmptyRow,
   ConfirmDialog, useToast, Toasts,
 } from './ui';
+import Halaman from '../../components/Halaman';
 
 /*
  * Admin: Pemindahan Semester Peserta (snapshot). Adds participants that have no record in a
@@ -86,25 +87,27 @@ export default function PemindahanSemester() {
             {hasil.terpotong && <Note tone="amber">Daftar menampilkan 500 peserta pertama. Gunakan “Masukkan semua” untuk memproses seluruh {hasil.total} peserta.</Note>}
           </div>
           {hasil.baris.length === 0 ? <EmptyRow text="Semua peserta sudah tercatat di semester ini." /> : (
-            <div className="overflow-x-auto max-h-[480px] border-t border-slate-100">
-              <table className="min-w-full divide-y divide-slate-100">
-                <thead className="bg-slate-50 sticky top-0"><tr>
-                  <th className={th}><input type="checkbox" aria-label="Pilih semua" className="accent-[#6C63FF]" checked={picked.length === hasil.baris.length} onChange={(e) => setPicked(e.target.checked ? hasil.baris.map((b) => b.user_id) : [])} /></th>
-                  <th className={th}>Peserta</th><th className={th}>Sekolah</th><th className={th}>Jenjang / Kelas</th><th className={th}>Daftar</th>
-                </tr></thead>
-                <tbody className="divide-y divide-slate-100">
-                  {hasil.baris.map((b) => (
-                    <tr key={b.user_id} className="hover:bg-slate-50/60">
-                      <td className={td}><input type="checkbox" aria-label={`Pilih ${b.nama}`} className="accent-[#6C63FF]" checked={picked.includes(b.user_id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, b.user_id] : p.filter((x) => x !== b.user_id)))} /></td>
-                      <td className={`${td} font-semibold text-slate-800`}>{b.nama}</td>
-                      <td className={td}>{b.sekolah || <span className="text-xs text-amber-600">Tanpa sekolah</span>}</td>
-                      <td className={td}>{[b.jenjang, b.kelas].filter(Boolean).join(' · ') || '—'}</td>
-                      <td className={`${td} text-slate-500 whitespace-nowrap`}>{b.dibuat}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Halaman rows={hasil.baris} awal={hasil}>{(tampil) => (
+              <div className="overflow-x-auto max-h-[480px] border-t border-slate-100">
+                <table className="min-w-full divide-y divide-slate-100">
+                  <thead className="bg-slate-50 sticky top-0"><tr>
+                    <th className={th}><input type="checkbox" aria-label="Pilih semua" className="accent-[#6C63FF]" checked={picked.length === hasil.baris.length} onChange={(e) => setPicked(e.target.checked ? tampil.map((b) => b.user_id) : [])} /></th>
+                    <th className={th}>Peserta</th><th className={th}>Sekolah</th><th className={th}>Jenjang / Kelas</th><th className={th}>Daftar</th>
+                  </tr></thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {hasil.baris.map((b) => (
+                      <tr key={b.user_id} className="hover:bg-slate-50/60">
+                        <td className={td}><input type="checkbox" aria-label={`Pilih ${b.nama}`} className="accent-[#6C63FF]" checked={picked.includes(b.user_id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, b.user_id] : p.filter((x) => x !== b.user_id)))} /></td>
+                        <td className={`${td} font-semibold text-slate-800`}>{b.nama}</td>
+                        <td className={td}>{b.sekolah || <span className="text-xs text-amber-600">Tanpa sekolah</span>}</td>
+                        <td className={td}>{[b.jenjang, b.kelas].filter(Boolean).join(' · ') || '—'}</td>
+                        <td className={`${td} text-slate-500 whitespace-nowrap`}>{b.dibuat}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}</Halaman>
           )}
           {hasil.total > 0 && (
             <div className="p-4 border-t border-slate-100 flex flex-wrap justify-end gap-2">

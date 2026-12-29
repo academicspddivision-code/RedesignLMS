@@ -85,10 +85,10 @@ export default function FaqPage() {
             Find answers to common questions about our platform, project process, and technical expertise.
           </p>
           <div className="flex space-x-3">
-            <button onClick={scrollLeft} disabled={activeCardIndex === 0} className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors ${activeCardIndex === 0 ? 'border-slate-200 text-slate-300 cursor-not-allowed' : 'border-slate-300 hover:bg-slate-100 text-slate-600'}`}>
+            <button type="button" aria-label="Sebelumnya" onClick={scrollLeft} disabled={activeCardIndex === 0} className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors ${activeCardIndex === 0 ? 'border-slate-200 text-slate-300 cursor-not-allowed' : 'border-slate-300 hover:bg-slate-100 text-slate-600'}`}>
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <button onClick={scrollRight} disabled={activeCardIndex >= faqs.length - 1} className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${activeCardIndex >= faqs.length - 1 ? 'bg-slate-300 text-white cursor-not-allowed' : 'bg-slate-900 hover:bg-slate-800 text-white'}`}>
+            <button type="button" aria-label="Berikutnya" onClick={scrollRight} disabled={activeCardIndex >= faqs.length - 1} className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${activeCardIndex >= faqs.length - 1 ? 'bg-slate-300 text-white cursor-not-allowed' : 'bg-slate-900 hover:bg-slate-800 text-white'}`}>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

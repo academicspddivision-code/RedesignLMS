@@ -1,6 +1,6 @@
 export const SPA_BASE_PATH = '/app';
 
-export const PUBLIC_PAGES = ['home', 'faq', 'testimonials', 'login', 'signup'];
+export const PUBLIC_PAGES = ['home', 'faq', 'testimonials', 'login', 'signup', 'lupa-password', 'reset-password', 'verifikasi-email', 'verifikasi-sertifikat'];
 
 export const SHARED_DASHBOARD_PAGES = ['dashboard', 'biodata'];
 
@@ -36,6 +36,7 @@ export const ROLE_PAGES = {
     'laporan-nilai',
     'laporan-absensi',
     'laporan-mentor',
+    'kursus-pic',
     'silabus',
     'e-raport-peserta',
   ],
@@ -50,6 +51,7 @@ export const ROLE_PAGES = {
     'absensi-mentor',
     'e-raport-guru',
     'laporan-nilai-guru',
+    'laporan-guru',
   ],
 };
 
@@ -61,6 +63,9 @@ export const ALL_VALID_PAGES = Array.from(
   new Set([...PUBLIC_PAGES, ...ALL_DASHBOARD_PAGES])
 );
 
+/** Pages with their own address outside /app. */
+const CUSTOM_PATHS = { 'laporan-guru': '/dashboard/guru/laporan', 'admin-sertifikat': '/dashboard/admin/certificates' };
+
 /**
  * Parse window.location.pathname into a known page key.
  */
@@ -69,6 +74,8 @@ export function pageFromPathname(pathname = '/') {
   if (clean === SPA_BASE_PATH || clean === '/') {
     return 'home';
   }
+  const custom = Object.keys(CUSTOM_PATHS).find((page) => CUSTOM_PATHS[page] === clean);
+  if (custom) return custom;
   if (clean.startsWith(`${SPA_BASE_PATH}/`)) {
     clean = clean.slice(SPA_BASE_PATH.length + 1);
   } else if (clean.startsWith('/')) {
@@ -84,7 +91,7 @@ export function pageFromPathname(pathname = '/') {
  */
 export function pathnameForPage(page) {
   if (!page || page === 'home') return SPA_BASE_PATH;
-  return `${SPA_BASE_PATH}/${page}`;
+  return CUSTOM_PATHS[page] || `${SPA_BASE_PATH}/${page}`;
 }
 
 /**

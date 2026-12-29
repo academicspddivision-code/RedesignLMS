@@ -48,9 +48,11 @@ export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const backendUrl = env.VITE_BACKEND_URL || 'http://127.0.0.1:8000'
 
+  // /app/* is not listed: Vite serves index.html for it (SPA fallback), so every page can be
+  // opened or refreshed without Laravel. The session comes from /api/v1/me.
   const proxyTargets = [
-    '^/app(?:/|$)',
-    '^/dashboard(?:/|\\?|$)',
+    // Blade dashboard pages, except /dashboard/guru/* and /dashboard/admin/* which are React pages.
+    '^/dashboard(?!/(?:guru|admin)(?:/|\\?|$))(?:/|\\?|$)',
     '/spa',
     '/api',
     '/storage',

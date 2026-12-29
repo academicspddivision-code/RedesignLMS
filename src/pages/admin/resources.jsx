@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Users, CalendarRange, Layers, Tags, HelpCircle, School, FolderOpen, BookOpen, Code2, Award,
   CalendarDays, ClipboardCheck, LifeBuoy, FileBadge, Download, UserPlus, Eye, ExternalLink, MessageSquare,
-  Loader2, Trash2, Send, Lock, Unlock, Image as ImageIcon,
+  Loader2, Trash2, Send, Lock, Unlock, Image as ImageIcon, Presentation,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { htmlToText } from '../../lib/safeHtml';
@@ -10,6 +10,8 @@ import {
   Badge, StatusBadge, Dash, Modal, Spinner, ErrorBox, EmptyRow, SearchInput, useDebounced, btnPrimary, btnGhost,
   inputCls, downloadFile, apiUrl, Note,
 } from './ui';
+import KelolaMateri from '../../components/guru/KelolaMateri';
+import { berkas } from '../../lib/muridApi';
 
 /*
  * Per-module configuration for AdminResourcePage (columns, filters, form, extra panels).
@@ -107,6 +109,16 @@ function KegiatanPesertaPanel({ row, ctx, onClose }) {
   );
 }
 
+/** Upload materials (PPT, PDF, video, ...) for a course, the same form the facilitator uses. */
+function MateriPanel({ row, ctx, onClose }) {
+  const notify = (type, message) => (type === 'error' ? ctx.toast.err(new Error(message)) : ctx.toast.ok(message));
+  return (
+    <Modal open size="lg" title="Materi & Slide" subtitle={row.nama_kelas} onClose={onClose}>
+      <KelolaMateri courseId={row.id} notify={notify} />
+    </Modal>
+  );
+}
+
 function ProjectPreviewPanel({ row, onClose }) {
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
@@ -200,7 +212,7 @@ export const RESOURCE_CONFIGS = {
   'admin-pengguna': {
     resource: 'pengguna', title: 'Data Pengguna', singular: 'Pengguna', icon: Users,
     subtitle: 'Kelola akun admin, mentor, peserta, karyawan, dan sekolah.',
-    searchPlaceholder: 'Cari nama, email, atau no. WhatsApp…',
+    searchPlaceholder: 'Cari nama, email, NIS, atau no. WhatsApp…',
     titleOf: (r) => r.name,
     filters: [
       { key: 'role_id', label: 'Semua peran', options: 'roles' },
@@ -224,6 +236,7 @@ export const RESOURCE_CONFIGS = {
       { key: 'sekolah_id', label: 'Sekolah', type: 'select', options: 'sekolah', showIf: (v) => ['3', '6'].includes(String(v.role_id)) },
       { key: 'jenjang_id', label: 'Jenjang', type: 'select', options: 'jenjang', showIf: (v) => String(v.role_id) === '3' },
       { key: 'kelas_id', label: 'Kelas', type: 'select', options: 'kelas', showIf: (v) => String(v.role_id) === '3', filter: (o, v) => !v.jenjang_id || String(o.jenjang_id) === String(v.jenjang_id), resetOn: ['jenjang_id'] },
+      { key: 'nis', label: 'NIS', showIf: (v) => String(v.role_id) === '3', help: 'Dipakai untuk mencocokkan impor rapor.' },
       { key: 'no_telepon', label: 'No. WhatsApp' },
       { key: 'instansi', label: 'Instansi', showIf: (v) => ['2', '4'].includes(String(v.role_id)) },
       { key: 'jenis_kelamin', label: 'Jenis kelamin', type: 'select', options: [{ value: 'Laki-laki', label: 'Laki-laki' }, { value: 'Perempuan', label: 'Perempuan' }] },
@@ -322,11 +335,11 @@ export const RESOURCE_CONFIGS = {
   'admin-sekolah': {
     resource: 'sekolah', title: 'Data Sekolah', singular: 'Sekolah', icon: School,
     subtitle: 'Sekolah mitra beserta akun PIC (role Sekolah).',
-    searchPlaceholder: 'Cari nama sekolah atau alamat…',
+    searchPlaceholder: 'Cari nama sekolah, NPSN, atau alamat…',
     titleOf: (r) => r.nama_sekolah,
     filters: [{ key: 'jenjang_id', label: 'Semua jenjang', options: 'jenjang' }],
     columns: [
-      { key: 'nama_sekolah', label: 'Sekolah', render: (r) => sub(r.nama_sekolah, r.alamat) },
+      { key: 'nama_sekolah', label: 'Sekolah', render: (r) => sub(r.nama_sekolah, [r.npsn && `NPSN ${r.npsn}`, r.alamat].filter(Boolean).join(' · ')) },
       { key: 'jenjang', label: 'Jenjang' },
       { key: 'pic', label: 'PIC', render: (r) => r.pic || <span className="text-xs text-amber-600">Belum ada PIC</span> },
       { key: 'peserta', label: 'Peserta', align: 'right' },
@@ -335,6 +348,7 @@ export const RESOURCE_CONFIGS = {
     ],
     form: [
       { key: 'nama_sekolah', label: 'Nama sekolah', required: true },
+      { key: 'npsn', label: 'NPSN', placeholder: '8 angka', help: 'Dipakai untuk mencocokkan impor rapor.' },
       { key: 'jenjang_id', label: 'Jenjang', type: 'select', options: 'jenjang', required: true },
       { key: 'alamat', label: 'Alamat', type: 'textarea', rows: 2 },
       { key: 'pic_ids', label: 'Akun PIC sekolah', type: 'multiselect', options: 'pic', help: 'Akun role Sekolah yang mengelola sekolah ini. Akun yang sudah terhubung ke sekolah lain akan dipindahkan.' },
@@ -400,27 +414,31 @@ export const RESOURCE_CONFIGS = {
       { key: 'status', label: 'Status', type: 'select', options: STATUS_AKTIF, required: true },
       { key: 'rpp_drive_link', label: 'Link RPP (Google Drive)', type: 'url', placeholder: 'https://…' },
     ],
+    rowActions: (r, ctx) => [{ icon: Presentation, label: 'Materi & slide', onClick: () => ctx.setPanel({ type: 'materi', row: r }) }],
+    panels: { materi: MateriPanel },
   },
 
   'admin-projects': {
     resource: 'projects', title: 'Data Projects', singular: 'Project', icon: Code2,
-    subtitle: 'Project web (HTML/CSS/JS) buatan peserta. Hanya baca.',
+    subtitle: 'Project web (HTML/CSS/JS) dan Scratch buatan peserta. Hanya baca.',
     searchPlaceholder: 'Cari judul project atau nama peserta…',
     filters: [{ key: 'course_id', label: 'Semua kursus', options: 'kursus' }],
     columns: [
-      { key: 'title', label: 'Project', render: (r) => sub(r.title || 'Tanpa judul') },
+      { key: 'title', label: 'Project', render: (r) => sub(r.title || 'Tanpa judul', r.link ? 'Scratch' : 'Web') },
       { key: 'peserta', label: 'Peserta' },
       { key: 'kursus', label: 'Kursus' },
       { key: 'diubah', label: 'Terakhir diubah', className: 'whitespace-nowrap text-slate-500' },
     ],
-    rowActions: (r, ctx) => [{ icon: Eye, label: 'Lihat project', onClick: () => ctx.setPanel({ type: 'preview', row: r }) }],
+    rowActions: (r, ctx) => [r.link
+      ? { icon: ExternalLink, label: 'Buka project di Scratch', onClick: () => window.open(r.link, '_blank', 'noopener') }
+      : { icon: Eye, label: 'Lihat project', onClick: () => ctx.setPanel({ type: 'preview', row: r }) }],
     panels: { preview: ProjectPreviewPanel },
     form: [],
   },
 
   'admin-sertifikat': {
-    resource: 'sertifikat', title: 'Data Sertifikat', singular: 'Sertifikat', icon: Award,
-    subtitle: 'Sertifikat peserta untuk kursus atau kegiatan.',
+    resource: 'sertifikat', title: 'Unggahan Manual', singular: 'Sertifikat', icon: Award,
+    subtitle: 'Sertifikat yang filenya dibuat di luar sistem (link atau file).',
     searchPlaceholder: 'Cari kode sertifikat atau nama peserta…',
     titleOf: (r) => r.kode_sertifikat,
     filters: [
@@ -478,7 +496,7 @@ export const RESOURCE_CONFIGS = {
 
   'admin-absensi': {
     resource: 'absensi', title: 'Data Absensi', singular: 'Absensi', icon: ClipboardCheck,
-    subtitle: 'Rekap absensi peserta & mentor (kursus dan kegiatan). Hanya baca.',
+    subtitle: 'Rekap absensi peserta & mentor (kursus dan kegiatan). Klik baris untuk melihat detail dan rekap orangnya.',
     searchPlaceholder: 'Cari nama…',
     filters: [
       { key: 'dari', label: 'Dari', type: 'date' },
@@ -495,12 +513,12 @@ export const RESOURCE_CONFIGS = {
       </button>
     ),
     columns: [
-      { key: 'tanggal', label: 'Tanggal', render: (r) => sub(r.tanggal, r.waktu) },
+      { key: 'tanggal', label: 'Tanggal', className: 'whitespace-nowrap', render: (r) => sub(r.tanggal, r.waktu) },
       { key: 'nama', label: 'Nama', render: (r) => sub(r.nama, `${r.peran}${r.sekolah ? ` · ${r.sekolah}` : ''}`) },
       { key: 'untuk', label: 'Kursus / Kegiatan', render: (r) => sub(r.untuk, [r.jenis, r.pertemuan].filter(Boolean).join(' · ')) },
       { key: 'status', label: 'Status', render: (r) => <StatusBadge value={r.status} /> },
     ],
-    rowActions: (r) => (r.foto_url ? [{ icon: ImageIcon, label: 'Lihat foto', onClick: () => window.open(r.foto_url, '_blank', 'noopener') }] : []),
+    rowActions: (r) => (r.foto_url ? [{ icon: ImageIcon, label: 'Lihat foto', onClick: () => window.open(berkas(r.foto_url), '_blank', 'noopener') }] : []),
     form: [],
   },
 

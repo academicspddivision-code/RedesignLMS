@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-export default function TestimonialsPage() {
+export default function TestimonialsPage({ onMulai }) {
   const [currentTestimonial, setCurrentTestimonial] = useState(0);
 
   const testimonials = [
@@ -47,7 +47,7 @@ export default function TestimonialsPage() {
         </p>
 
         <div className="w-full flex items-center justify-center space-x-2 md:space-x-8">
-          <button 
+          <button type="button" aria-label="Sebelumnya" 
             onClick={prevTestimonial} 
             className="w-10 h-10 md:w-12 md:h-12 flex-shrink-0 rounded-full bg-white hover:bg-[#7B61FF] hover:text-white hover:border-[#7B61FF] flex items-center justify-center transition-colors border border-slate-200 text-slate-400 shadow-sm"
           >
@@ -70,7 +70,7 @@ export default function TestimonialsPage() {
             </div>
           </div>
 
-          <button 
+          <button type="button" aria-label="Berikutnya" 
             onClick={nextTestimonial} 
             className="w-10 h-10 md:w-12 md:h-12 flex-shrink-0 rounded-full bg-white hover:bg-[#7B61FF] hover:text-white hover:border-[#7B61FF] flex items-center justify-center transition-colors border border-slate-200 text-slate-400 shadow-sm"
           >
@@ -82,7 +82,7 @@ export default function TestimonialsPage() {
           <p className="text-slate-500 text-sm font-medium">
             Bergabunglah dengan 2,000+ pengguna lainnya hari ini.
           </p>
-          <button className="px-8 py-3.5 rounded-full bg-[#FCA341] hover:bg-[#e89133] text-white font-bold tracking-wide shadow-lg shadow-[#FCA341]/30 transition-all transform hover:-translate-y-1">
+          <button type="button" onClick={onMulai} className="px-8 py-3.5 rounded-full bg-[#FCA341] hover:bg-[#e89133] text-white font-bold tracking-wide shadow-lg shadow-[#FCA341]/30 transition-all transform hover:-translate-y-1">
             MULAI SEKARANG
           </button>
         </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Youtube, Instagram, Edit, Save, X, Loader2, Camera, Trash2 } from 'lucide-react';
+import { Edit, Save, Loader2, Camera, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import { useAuth } from '../context/AuthContext';
@@ -171,7 +171,7 @@ export default function Biodata() {
     return (
       <div className="max-w-xl mx-auto mt-10 p-5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between gap-3">
         <span>Gagal memuat biodata: {error.message}</span>
-        <button onClick={reload} className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-bold">Coba lagi</button>
+        <button type="button" onClick={reload} className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-bold">Coba lagi</button>
       </div>
     );
   }
@@ -345,7 +345,7 @@ export default function Biodata() {
           <h2 className="text-3xl font-bold text-slate-800 mb-2">Profile</h2>
           <p className="text-slate-500 text-sm">View all your profile details here.</p>
         </div>
-        <button 
+        <button type="button" 
           onClick={() => setIsEditing(true)}
           className="bg-[#7B61FF] hover:bg-[#6C63FF] text-white text-sm font-bold px-6 py-2.5 rounded-xl shadow-sm flex items-center space-x-2 transition-all transform hover:-translate-y-0.5"
         >
@@ -438,19 +438,6 @@ export default function Biodata() {
         ) : (
           <span className="text-sm text-slate-400">Belum diisi</span>
         )}
-        <div className="flex items-center space-x-3">
-          <a href="#" className="w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center hover:bg-red-700 transition-colors shadow-sm">
-            <Youtube className="w-5 h-5" />
-          </a>
-          <a href="#" className="w-10 h-10 rounded-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-500 text-white flex items-center justify-center hover:opacity-90 transition-opacity shadow-sm">
-            <Instagram className="w-5 h-5" />
-          </a>
-          <a href="#" className="w-10 h-10 rounded-full bg-black text-white flex items-center justify-center hover:bg-slate-800 transition-colors shadow-sm">
-            <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1z"/>
-            </svg>
-          </a>
-        </div>
       </div>
 
     </div>

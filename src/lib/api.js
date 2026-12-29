@@ -66,9 +66,10 @@ export class ApiError extends Error {
 }
 
 function buildUrl(path, query) {
-  const normalized = path.startsWith('http')
-    ? path
-    : `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+  // The API also returns ready-made addresses ("/api/v1/..."): those only need the origin
+  const normalized = path.startsWith('http') ? path
+    : path.startsWith('/api/v1/') ? `${API_ORIGIN}${path}`
+      : `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 
   if (!query) return normalized;
   const params = new URLSearchParams();
@@ -104,9 +105,10 @@ function extractErrorMessage(status, data) {
     if (firstMsg) return firstMsg;
   }
   // Laravel's generic 500 text ("Server Error") hides the cause; the hint below is more useful.
-  if (data?.message && !(status >= 500 && /^server error$/i.test(data.message))) return data.message;
+  if (data?.message && !(status >= 500 && /^server error$/i.test(data.message)) && !/^too many attempts\.?$/i.test(data.message)) return data.message;
   if (status === 401) return 'Sesi berakhir. Silakan login kembali.';
   if (status === 403) return 'Anda tidak memiliki akses ke fitur ini.';
+  if (status === 413) return 'Ukuran file terlalu besar untuk server.';
   if (status === 419) return 'Token keamanan kedaluwarsa. Muat ulang halaman dan coba lagi.';
   if (status === 429) return 'Terlalu banyak permintaan. Coba lagi beberapa saat.';
   // Empty 500 from the Vite proxy, or 502/503/504: Laravel is not reachable.
@@ -212,9 +214,76 @@ async function refreshSessionToken() {
 export const api = {
   get: (path, query, options = {}) => apiFetch(path, { ...options, method: 'GET', query }),
   post: (path, body, options = {}) => apiFetch(path, { ...options, method: 'POST', body }),
+  patch: (path, body, options = {}) => apiFetch(path, { ...options, method: 'PATCH', body }),
   put: (path, body, options = {}) => apiFetch(path, { ...options, method: 'PUT', body }),
   delete: (path, options = {}) => apiFetch(path, { ...options, method: 'DELETE' }),
 };
+
+/**
+ * POST multipart/form-data with upload progress (fetch cannot report it).
+ *   apiUpload('/classes/1/materials', formData, { onProgress: (percent) => ... })
+ */
+export async function apiUpload(path, formData, { onProgress, retryOn419 = true } = {}) {
+  if (!getCsrfToken()) await refreshSessionToken();
+
+  const { status, text } = await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', buildUrl(path));
+    xhr.withCredentials = API_CREDENTIALS === 'include';
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    const csrf = getCsrfToken();
+    if (csrf) xhr.setRequestHeader('X-CSRF-TOKEN', csrf);
+    if (onProgress) {
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+      };
+    }
+    xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText });
+    xhr.onerror = () => reject(new ApiError(BACKEND_DOWN_MESSAGE, { status: 0 }));
+    xhr.send(formData);
+  });
+
+  if (status === 419 && retryOn419 && (await refreshSessionToken())) {
+    return apiUpload(path, formData, { onProgress, retryOn419: false });
+  }
+
+  const data = await parseJsonSafe({ text: async () => text });
+  if (status < 200 || status >= 300) {
+    throw new ApiError(extractErrorMessage(status, data), { status, errors: data?.errors || null, data });
+  }
+  return data;
+}
+
+/** GET a file and save it. A JSON error from the server becomes an ApiError instead of a broken file. */
+export async function apiDownload(path, query, fallbackName = 'unduhan') {
+  let response;
+  try {
+    response = await fetch(buildUrl(path, query), {
+      credentials: API_CREDENTIALS,
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    });
+  } catch (networkError) {
+    throw new ApiError(BACKEND_DOWN_MESSAGE, { status: 0, data: { cause: String(networkError) } });
+  }
+  // Some file endpoints answer 200 with a JSON message when there is nothing to download
+  if (!response.ok || (response.headers.get('Content-Type') || '').includes('application/json')) {
+    const data = await parseJsonSafe(response);
+    throw new ApiError(extractErrorMessage(response.status, data), { status: response.status, errors: data?.errors || null, data });
+  }
+  const cd = response.headers.get('Content-Disposition') || '';
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1];
+  const name = utf8 ? decodeURIComponent(utf8) : /filename="?([^";]+)"?/i.exec(cd)?.[1] || fallbackName;
+  const url = URL.createObjectURL(await response.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return name;
+}
 
 // ---- Auth & Public API helpers -------------------------------------------
 
@@ -226,10 +295,50 @@ export function loginRequest({ email, password, remember = false }) {
   return api.post('/login', { email, password, remember });
 }
 
+/** Sekolah / jenjang / kelas lists for the sign-up form. Contract: docs/api-pendaftaran.md */
+export function fetchRegisterOptions() {
+  return api.get('/register/options');
+}
+
+/** Create a pending account (role: siswa | guru | sekolah). Contract: docs/api-pendaftaran.md */
+export function registerRequest(payload) {
+  return api.post('/register', payload);
+}
+
+/** Email a reset link. Answers the same whether or not the email has an account. */
+export function forgotPasswordRequest(email) {
+  return api.post('/forgot-password', { email });
+}
+
+/** payload: { token, email, password, password_confirmation } */
+export function resetPasswordRequest(payload) {
+  return api.post('/reset-password', payload);
+}
+
+/** Send the verification email again (logged in, email not verified yet). */
+export function sendVerificationRequest() {
+  return api.post('/email/verification-notification');
+}
+
 export function logoutRequest() {
   return api.post('/logout');
 }
 
 export function fetchPublicFaqs() {
   return api.get('/faq');
+}
+
+/** GET a file as Blob, to show it in the page. Errors are the same as in apiDownload. */
+export async function apiBlob(path, query) {
+  let response;
+  try {
+    response = await fetch(buildUrl(path, query), { credentials: API_CREDENTIALS, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+  } catch (networkError) {
+    throw new ApiError(BACKEND_DOWN_MESSAGE, { status: 0, data: { cause: String(networkError) } });
+  }
+  if (!response.ok) {
+    const data = await parseJsonSafe(response);
+    throw new ApiError(extractErrorMessage(response.status, data), { status: response.status, errors: data?.errors || null, data });
+  }
+  return response.blob();
 }

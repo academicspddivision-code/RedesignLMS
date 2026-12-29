@@ -6,6 +6,7 @@ import {
   PageHeader, Card, Spinner, ErrorBox, Field, inputCls, btnPrimary, btnGhost, th, td, Badge, Stat, Note,
   ConfirmDialog, useToast, Toasts,
 } from './ui';
+import Halaman from '../../components/Halaman';
 
 /*
  * Admin: Kenaikan Kelas/Semester (same rules as the classic SemesterPromotionController).
@@ -109,26 +110,28 @@ export default function KenaikanSemester() {
             </div>
           </div>
           {preview.baris.length === 0 ? <p className="px-5 pb-5 text-sm text-slate-400">Tidak ada peserta aktif di semester asal.</p> : (
-            <div className="overflow-x-auto max-h-[480px] border-t border-slate-100">
-              <table className="min-w-full divide-y divide-slate-100">
-                <thead className="bg-slate-50 sticky top-0"><tr>
-                  <th className={th}><input type="checkbox" aria-label="Pilih semua" className="accent-[#6C63FF]" checked={allPicked} onChange={(e) => setPicked(e.target.checked ? preview.baris.map((b) => b.user_id) : [])} /></th>
-                  <th className={th}>Peserta</th><th className={th}>Sekolah</th><th className={th}>Kelas</th>
-                </tr></thead>
-                <tbody className="divide-y divide-slate-100">
-                  {preview.baris.map((b) => (
-                    <tr key={b.user_id} className="hover:bg-slate-50/60">
-                      <td className={td}><input type="checkbox" aria-label={`Pilih ${b.nama}`} className="accent-[#6C63FF]" checked={picked.includes(b.user_id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, b.user_id] : p.filter((x) => x !== b.user_id)))} /></td>
-                      <td className={td}><p className="font-semibold text-slate-800">{b.nama}</p><p className="text-xs text-slate-400">{b.jenjang || '—'}</p></td>
-                      <td className={td}>{b.sekolah || '—'}</td>
-                      <td className={td}>
-                        <span className="inline-flex items-center gap-1.5 text-sm">{b.kelasLama || '—'}<ArrowRight className="w-3.5 h-3.5 text-slate-400" /><Badge tone={b.berubah ? 'green' : 'slate'}>{b.kelasBaru || '—'}</Badge></span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Halaman rows={preview.baris} awal={preview}>{(tampil) => (
+              <div className="overflow-x-auto max-h-[480px] border-t border-slate-100">
+                <table className="min-w-full divide-y divide-slate-100">
+                  <thead className="bg-slate-50 sticky top-0"><tr>
+                    <th className={th}><input type="checkbox" aria-label="Pilih semua" className="accent-[#6C63FF]" checked={allPicked} onChange={(e) => setPicked(e.target.checked ? tampil.map((b) => b.user_id) : [])} /></th>
+                    <th className={th}>Peserta</th><th className={th}>Sekolah</th><th className={th}>Kelas</th>
+                  </tr></thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {preview.baris.map((b) => (
+                      <tr key={b.user_id} className="hover:bg-slate-50/60">
+                        <td className={td}><input type="checkbox" aria-label={`Pilih ${b.nama}`} className="accent-[#6C63FF]" checked={picked.includes(b.user_id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, b.user_id] : p.filter((x) => x !== b.user_id)))} /></td>
+                        <td className={td}><p className="font-semibold text-slate-800">{b.nama}</p><p className="text-xs text-slate-400">{b.jenjang || '—'}</p></td>
+                        <td className={td}>{b.sekolah || '—'}</td>
+                        <td className={td}>
+                          <span className="inline-flex items-center gap-1.5 text-sm">{b.kelasLama || '—'}<ArrowRight className="w-3.5 h-3.5 text-slate-400" /><Badge tone={b.berubah ? 'green' : 'slate'}>{b.kelasBaru || '—'}</Badge></span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}</Halaman>
           )}
           <div className="p-4 border-t border-slate-100 flex items-center justify-between gap-3">
             <span className="text-sm text-slate-500">{picked.length} peserta dipilih</span>

@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
-  FolderKanban, Search, Filter, ChevronDown, Eye, Download, Edit3,
-  CheckCircle2, Clock, AlertCircle, Users, BookOpen, Calendar,
-  FileText, Award, TrendingUp, X, Info, Save, ExternalLink, Star,
-  MessageSquare, Paperclip, Code2, Palette, Database, Globe,
-  MoreVertical, ArrowRight, Layers, Target, GraduationCap, Zap
+  FolderKanban, Search, Filter, ChevronDown, Eye, Download, Edit3, CheckCircle2, Clock, AlertCircle, Calendar,
+  FileText, Award, TrendingUp, X, Save, MessageSquare, Paperclip, Code2, Palette,
 } from 'lucide-react';
 
 import { api } from '../lib/api';
 import { useApi } from '../lib/useApi';
+import { downloadCsv } from '../lib/csv';
 import ApiState from '../components/ApiState';
+import InfoTooltip from '../components/InfoTooltip';
+import Halaman from '../components/Halaman';
 function ProjectView({ apiData, reload }) {
   const [saving, setSaving] = useState(false);
   // ============================================================
@@ -21,7 +21,6 @@ function ProjectView({ apiData, reload }) {
   const [filterStatus, setFilterStatus] = useState('semua');
   const [sortBy, setSortBy] = useState('terbaru');
   const [chartAnimated, setChartAnimated] = useState(false);
-  const [infoTooltip, setInfoTooltip] = useState(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState(null);
@@ -62,7 +61,12 @@ function ProjectView({ apiData, reload }) {
     { id: 'nilai-rendah', label: 'Nilai Terendah' },
   ];
 
-  const projects = apiData.projects;
+  // The API sends no icon or colour; pick them from the kind of work.
+  const projects = apiData.projects.map((p) => ({
+    ...p,
+    icon: p.source === 'project' ? Code2 : FileText,
+    warna: p.source === 'project' ? 'from-[#6C63FF] to-[#8B83FF]' : 'from-blue-500 to-cyan-500',
+  }));
 
   // ============================================================
   // FILTER LOGIC
@@ -71,8 +75,8 @@ function ProjectView({ apiData, reload }) {
     .filter((p) => {
       const matchSearch =
         searchTerm === '' ||
-        p.judul.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.siswa.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        String(p.judul ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        String(p.siswa ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
         p.nis.includes(searchTerm);
       const matchKursus = filterKursus === 'semua' || p.kursusId === filterKursus;
       const matchKelas = filterKelas === 'semua' || p.kelas === filterKelas;
@@ -136,6 +140,14 @@ function ProjectView({ apiData, reload }) {
     }
   };
 
+  const eksporProject = () => {
+    downloadCsv('project-siswa.csv', [
+      ['Judul', 'Siswa', 'Kelas', 'Kursus', 'Kategori', 'Dikumpulkan', 'Deadline', 'Status', 'Nilai'],
+      ...filteredProjects.map((p) => [p.judul, p.siswa, p.kelas, p.kursus, p.kategori, p.tanggalKumpul, p.deadline, getStatusBadge(p.status).label, p.nilai ?? '']),
+    ]);
+    setToast({ type: 'success', message: `${filteredProjects.length} project diunduh.` });
+  };
+
   // Where "Download"/"Buka" leads: submitted file, Scratch link, or the Blade project page
   const openUrlOf = (p) => p?.files?.[0]?.url || p?.link || p?.viewUrl || null;
 
@@ -156,24 +168,6 @@ function ProjectView({ apiData, reload }) {
   // ============================================================
   // COMPONENTS
   // ============================================================
-  const InfoTooltip = ({ id, text }) => (
-    <div className="relative inline-block">
-      <button
-        onMouseEnter={() => setInfoTooltip(id)}
-        onMouseLeave={() => setInfoTooltip(null)}
-        className="p-1 rounded-full text-slate-400 hover:text-[#6C63FF] hover:bg-slate-100 transition-colors"
-      >
-        <Info className="w-3.5 h-3.5" />
-      </button>
-      {infoTooltip === id && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 bg-slate-800 text-white text-[11px] rounded-lg p-2.5 shadow-xl z-50 animate-in fade-in zoom-in duration-150 leading-snug">
-          {text}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 w-2 h-2 bg-slate-800 rotate-45"></div>
-        </div>
-      )}
-    </div>
-  );
-
   const Toast = () => {
     if (!toast) return null;
     return (
@@ -219,7 +213,7 @@ function ProjectView({ apiData, reload }) {
                 </p>
               </div>
             </div>
-            <button onClick={closeModal} className="p-2 rounded-lg hover:bg-slate-100 text-slate-400">
+            <button type="button" aria-label="Tutup" onClick={closeModal} className="p-2 rounded-lg hover:bg-slate-100 text-slate-400">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -287,7 +281,7 @@ function ProjectView({ apiData, reload }) {
                       <Clock className="w-3.5 h-3.5 text-orange-500" />
                       <p className="text-[10px] text-slate-500 uppercase font-bold">Durasi</p>
                     </div>
-                    <p className="text-sm font-semibold text-slate-800">{modalData.waktuPengerjaan}</p>
+                    <p className="text-sm font-semibold text-slate-800">{modalData.waktuPengerjaan || '-'}</p>
                   </div>
                 </div>
 
@@ -327,9 +321,11 @@ function ProjectView({ apiData, reload }) {
                           <p className="text-sm font-semibold text-slate-800 truncate">{f.name}</p>
                           <p className="text-[10px] text-slate-400">{f.size}</p>
                         </div>
-                        <button className="p-2 rounded-lg text-slate-400 hover:bg-white hover:text-[#6C63FF] transition-colors" title="Download file">
-                          <Download className="w-4 h-4" />
-                        </button>
+                        {f.url && (
+                          <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label={`Unduh ${f.name}`} className="p-2 rounded-lg text-slate-400 hover:bg-white hover:text-[#6C63FF] transition-colors" title="Unduh file">
+                            <Download className="w-4 h-4" />
+                          </a>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -414,7 +410,7 @@ function ProjectView({ apiData, reload }) {
                       'Perlu perbaikan pada beberapa bagian.',
                       'Kurang lengkap, silakan revisi.',
                     ].map((txt) => (
-                      <button
+                      <button type="button"
                         key={txt}
                         onClick={() => setNilaiForm({ ...nilaiForm, catatan: txt })}
                         className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#6C63FF]/10 hover:text-[#6C63FF] text-xs font-semibold text-slate-600 transition-colors"
@@ -443,7 +439,7 @@ function ProjectView({ apiData, reload }) {
 
           {/* Footer */}
           <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50">
-            <button
+            <button type="button"
               onClick={closeModal}
               className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
             >
@@ -458,7 +454,7 @@ function ProjectView({ apiData, reload }) {
                     </a>
                   )}
                   {modalData?.source === 'submission' && (
-                    <button
+                    <button type="button"
                       onClick={() => { closeModal(); setTimeout(() => openModal('nilai', modalData), 200); }}
                       className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#6C63FF] hover:bg-[#5a52d5] flex items-center gap-2 transition-colors"
                     >
@@ -469,7 +465,7 @@ function ProjectView({ apiData, reload }) {
               )}
               {modalType === 'nilai' && (
                 <>
-                  <button
+                  <button type="button"
                     onClick={handleSaveNilai}
                     disabled={!nilaiForm.nilai || saving || modalData?.source !== 'submission'}
                     className={`px-4 py-2 rounded-xl text-sm font-semibold text-white flex items-center gap-2 transition-colors ${
@@ -507,9 +503,11 @@ function ProjectView({ apiData, reload }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            title="Ekspor semua project ke file Excel"
-            className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition-colors shadow-sm"
+          <button type="button"
+            onClick={eksporProject}
+            disabled={!filteredProjects.length}
+            title="Unduh daftar project yang tampil (CSV)"
+            className="disabled:opacity-50 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition-colors shadow-sm"
           >
             <Download className="w-4 h-4" /> Ekspor
           </button>
@@ -526,7 +524,7 @@ function ProjectView({ apiData, reload }) {
               className="group bg-white rounded-2xl p-5 border border-slate-100 hover:border-[#6C63FF]/30 hover:shadow-xl hover:shadow-[#6C63FF]/5 transition-all duration-300 cursor-pointer relative"
             >
               <div className="absolute top-3 right-3">
-                <InfoTooltip id={`stat-${i}`} text={stat.tooltip} />
+                <InfoTooltip text={stat.tooltip} />
               </div>
               <div className={`w-12 h-12 rounded-xl ${stat.color} flex items-center justify-center transition-transform group-hover:scale-110 mb-4`}>
                 <Icon className="w-6 h-6" />
@@ -547,7 +545,7 @@ function ProjectView({ apiData, reload }) {
         <div className="flex items-center gap-2 mb-4">
           <Filter className="w-4 h-4 text-[#6C63FF]" />
           <p className="text-sm font-bold text-slate-800">Filter & Pencarian</p>
-          <InfoTooltip id="filter-info" text="Gunakan filter untuk mempersempit daftar project yang ditampilkan." />
+          <InfoTooltip text="Gunakan filter untuk mempersempit daftar project yang ditampilkan." />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
           {/* Search - FIX: tambah text-slate-800 */}
@@ -622,7 +620,7 @@ function ProjectView({ apiData, reload }) {
               <ChevronDown className="w-3 h-3 absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             </div>
             {(searchTerm || filterKursus !== 'semua' || filterKelas !== 'semua' || filterStatus !== 'semua') && (
-              <button
+              <button type="button"
                 onClick={() => { setSearchTerm(''); setFilterKursus('semua'); setFilterKelas('semua'); setFilterStatus('semua'); }}
                 className="text-xs font-semibold text-red-500 hover:text-red-600 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-red-50 transition-colors"
               >
@@ -644,7 +642,7 @@ function ProjectView({ apiData, reload }) {
             <p className="text-sm text-slate-400 leading-relaxed">
               Tidak ada project yang sesuai dengan filter Anda. Coba ubah filter atau kata kunci pencarian.
             </p>
-            <button
+            <button type="button"
               onClick={() => { setSearchTerm(''); setFilterKursus('semua'); setFilterKelas('semua'); setFilterStatus('semua'); }}
               className="mt-5 px-5 py-2.5 rounded-xl bg-[#6C63FF] hover:bg-[#5a52d5] text-white text-sm font-bold flex items-center gap-2 transition-colors"
             >
@@ -653,106 +651,108 @@ function ProjectView({ apiData, reload }) {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {filteredProjects.map((project) => {
-            const statusInfo = getStatusBadge(project.status);
-            const Icon = project.icon;
-            return (
-              <div
-                key={project.id}
-                className="bg-white rounded-3xl border border-slate-100 hover:border-[#6C63FF]/30 hover:shadow-xl hover:shadow-[#6C63FF]/5 transition-all duration-300 group overflow-hidden"
-              >
-                {/* Header */}
-                <div className={`bg-gradient-to-br ${project.warna} p-5 relative overflow-hidden`}>
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
-                  <div className="relative z-10 flex items-start justify-between gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <Icon className="w-6 h-6 text-white" />
+        <Halaman rows={filteredProjects} awal={`${searchTerm}|${filterKursus}|${filterKelas}|${filterStatus}`}>{(tampil) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            {tampil.map((project) => {
+              const statusInfo = getStatusBadge(project.status);
+              const Icon = project.icon;
+              return (
+                <div
+                  key={project.id}
+                  className="bg-white rounded-3xl border border-slate-100 hover:border-[#6C63FF]/30 hover:shadow-xl hover:shadow-[#6C63FF]/5 transition-all duration-300 group overflow-hidden"
+                >
+                  {/* Header */}
+                  <div className={`bg-gradient-to-br ${project.warna} p-5 relative overflow-hidden`}>
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+                    <div className="relative z-10 flex items-start justify-between gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center">
+                        <Icon className="w-6 h-6 text-white" />
+                      </div>
+                      {/* FIX: Badge sekarang pakai style yang benar */}
+                      <span className={`text-[10px] font-bold px-2.5 py-1 rounded-md inline-flex items-center gap-1.5 ${statusInfo.bg} ${statusInfo.text} shadow-sm`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${statusInfo.dot}`}></span>
+                        {statusInfo.label}
+                      </span>
                     </div>
-                    {/* FIX: Badge sekarang pakai style yang benar */}
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-md inline-flex items-center gap-1.5 ${statusInfo.bg} ${statusInfo.text} shadow-sm`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${statusInfo.dot}`}></span>
-                      {statusInfo.label}
-                    </span>
+                    <h3 className="text-white font-bold text-base mt-4 leading-snug line-clamp-2">
+                      {project.judul}
+                    </h3>
+                    <p className="text-white/80 text-xs mt-1.5">{project.kategori}</p>
                   </div>
-                  <h3 className="text-white font-bold text-base mt-4 leading-snug line-clamp-2">
-                    {project.judul}
-                  </h3>
-                  <p className="text-white/80 text-xs mt-1.5">{project.kategori}</p>
+
+                  {/* Body */}
+                  <div className="p-5">
+                    <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#6C63FF] to-[#8B83FF] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                        {project.avatar}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-slate-800 text-sm truncate">{project.siswa}</p>
+                        <p className="text-[11px] text-slate-400">
+                          NIS: {project.nis} • {project.kelas}
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-500 leading-relaxed mt-3 line-clamp-2">
+                      {project.deskripsi}
+                    </p>
+
+                    <div className="grid grid-cols-3 gap-2 mt-4">
+                      <div className="bg-slate-50 rounded-lg p-2 text-center">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400 mx-auto mb-1" />
+                        <p className="text-[9px] text-slate-400 uppercase font-bold">Deadline</p>
+                        <p className="text-[11px] font-semibold text-slate-700 mt-0.5">{project.deadline}</p>
+                      </div>
+                      <div className="bg-slate-50 rounded-lg p-2 text-center">
+                        <Paperclip className="w-3.5 h-3.5 text-slate-400 mx-auto mb-1" />
+                        <p className="text-[9px] text-slate-400 uppercase font-bold">File</p>
+                        <p className="text-[11px] font-semibold text-slate-700 mt-0.5">{project.files.length} file</p>
+                      </div>
+                      <div className={`rounded-lg p-2 text-center ${
+                        project.nilai ? 'bg-emerald-50' : 'bg-slate-50'
+                      }`}>
+                        <Award className={`w-3.5 h-3.5 mx-auto mb-1 ${project.nilai ? 'text-emerald-600' : 'text-slate-400'}`} />
+                        <p className={`text-[9px] uppercase font-bold ${project.nilai ? 'text-emerald-600' : 'text-slate-400'}`}>Nilai</p>
+                        <p className={`text-[11px] font-bold mt-0.5 ${project.nilai ? 'text-emerald-700' : 'text-slate-400'}`}>
+                          {project.nilai || '—'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 mt-5">
+                      <button type="button"
+                        onClick={() => openModal('detail', project)}
+                        className="flex-1 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Detail
+                      </button>
+                      <button type="button"
+                        onClick={() => openModal('nilai', project)}
+                        className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                          project.status === 'dinilai'
+                            ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                            : 'bg-[#6C63FF] hover:bg-[#5a52d5] text-white'
+                        }`}
+                      >
+                        {project.status === 'dinilai' ? (
+                          <><CheckCircle2 className="w-3.5 h-3.5" /> Sudah Dinilai</>
+                        ) : (
+                          <><Edit3 className="w-3.5 h-3.5" /> Beri Nilai</>
+                        )}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-
-                {/* Body */}
-                <div className="p-5">
-                  <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#6C63FF] to-[#8B83FF] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                      {project.avatar}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-slate-800 text-sm truncate">{project.siswa}</p>
-                      <p className="text-[11px] text-slate-400">
-                        NIS: {project.nis} • {project.kelas}
-                      </p>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-500 leading-relaxed mt-3 line-clamp-2">
-                    {project.deskripsi}
-                  </p>
-
-                  <div className="grid grid-cols-3 gap-2 mt-4">
-                    <div className="bg-slate-50 rounded-lg p-2 text-center">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400 mx-auto mb-1" />
-                      <p className="text-[9px] text-slate-400 uppercase font-bold">Deadline</p>
-                      <p className="text-[11px] font-semibold text-slate-700 mt-0.5">{project.deadline}</p>
-                    </div>
-                    <div className="bg-slate-50 rounded-lg p-2 text-center">
-                      <Paperclip className="w-3.5 h-3.5 text-slate-400 mx-auto mb-1" />
-                      <p className="text-[9px] text-slate-400 uppercase font-bold">File</p>
-                      <p className="text-[11px] font-semibold text-slate-700 mt-0.5">{project.files.length} file</p>
-                    </div>
-                    <div className={`rounded-lg p-2 text-center ${
-                      project.nilai ? 'bg-emerald-50' : 'bg-slate-50'
-                    }`}>
-                      <Award className={`w-3.5 h-3.5 mx-auto mb-1 ${project.nilai ? 'text-emerald-600' : 'text-slate-400'}`} />
-                      <p className={`text-[9px] uppercase font-bold ${project.nilai ? 'text-emerald-600' : 'text-slate-400'}`}>Nilai</p>
-                      <p className={`text-[11px] font-bold mt-0.5 ${project.nilai ? 'text-emerald-700' : 'text-slate-400'}`}>
-                        {project.nilai || '—'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 mt-5">
-                    <button
-                      onClick={() => openModal('detail', project)}
-                      className="flex-1 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <Eye className="w-3.5 h-3.5" /> Detail
-                    </button>
-                    <button
-                      onClick={() => openModal('nilai', project)}
-                      className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
-                        project.status === 'dinilai'
-                          ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
-                          : 'bg-[#6C63FF] hover:bg-[#5a52d5] text-white'
-                      }`}
-                    >
-                      {project.status === 'dinilai' ? (
-                        <><CheckCircle2 className="w-3.5 h-3.5" /> Sudah Dinilai</>
-                      ) : (
-                        <><Edit3 className="w-3.5 h-3.5" /> Beri Nilai</>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}</Halaman>
       )}
 
       {/* ============ MODAL & TOAST ============ */}
       {Modal()}
-      <Toast />
+      {Toast()}
     </div>
   );
 }

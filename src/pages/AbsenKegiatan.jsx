@@ -1,17 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  ClipboardCheck, Calendar, Users, TrendingUp, CheckCircle2, AlertCircle,
-  Clock, Search, Filter, ChevronDown, ArrowLeft, Eye, Info, Download,
-  Check, X, MessageSquare, MapPin, UserCheck, Layers, FileSpreadsheet,
-  Save, Send, History, Sparkles, Award, Target, Camera, CameraOff,
-  Upload, Trash2, Image as ImageIcon, Play, Square, Loader2, RefreshCw,
-  ShieldCheck, ShieldAlert, ZoomIn, UserX
+  ClipboardCheck, Calendar, Users, TrendingUp, CheckCircle2, AlertCircle, Clock, Search, Filter, ChevronDown,
+  Info, Download, Check, X, MessageSquare, MapPin, UserCheck, FileSpreadsheet, Save, History, Camera, Upload,
+  Trash2, Loader2, RefreshCw, ShieldCheck, ShieldAlert, ZoomIn, UserX,
 } from 'lucide-react';
 
 import { api } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import { useAuth } from '../context/AuthContext';
 import ApiState from '../components/ApiState';
+import InfoTooltip from '../components/InfoTooltip';
+import Halaman from '../components/Halaman';
 function AbsenKegiatanView({ apiData, reload }) {
   // Current session user (the page-load data in window.__LMS__ is stale after an SPA login).
   const { user } = useAuth();
@@ -22,7 +21,6 @@ function AbsenKegiatanView({ apiData, reload }) {
   const [activeTab, setActiveTab] = useState('pending');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterKategori, setFilterKategori] = useState('semua');
-  const [infoTooltip, setInfoTooltip] = useState(null);
   const [chartAnimated, setChartAnimated] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -216,11 +214,11 @@ function AbsenKegiatanView({ apiData, reload }) {
   const riwayatKegiatan = kegiatanList.filter(k => k.status === 'sudah');
 
   const filteredBelum = kegiatanBelumDiabsen.filter(k =>
-    k.nama.toLowerCase().includes(searchTerm.toLowerCase()) &&
+    String(k.nama ?? '').toLowerCase().includes(searchTerm.toLowerCase()) &&
     (filterKategori === 'semua' || k.kategori === filterKategori)
   );
   const filteredRiwayat = riwayatKegiatan.filter(k =>
-    k.nama.toLowerCase().includes(searchTerm.toLowerCase()) &&
+    String(k.nama ?? '').toLowerCase().includes(searchTerm.toLowerCase()) &&
     (filterKategori === 'semua' || k.kategori === filterKategori)
   );
 
@@ -244,21 +242,6 @@ function AbsenKegiatanView({ apiData, reload }) {
   // ============================================================
   // KOMPONEN KECIL
   // ============================================================
-  const InfoTooltip = ({ id, text }) => (
-    <div className="relative inline-block">
-      <button onMouseEnter={() => setInfoTooltip(id)} onMouseLeave={() => setInfoTooltip(null)}
-        className="p-1 rounded-full text-slate-400 hover:text-[#6C63FF] hover:bg-slate-100 transition-colors">
-        <Info className="w-3.5 h-3.5" />
-      </button>
-      {infoTooltip === id && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 bg-slate-800 text-white text-[11px] rounded-lg p-2.5 shadow-xl z-[300] leading-snug">
-          {text}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 w-2 h-2 bg-slate-800 rotate-45"></div>
-        </div>
-      )}
-    </div>
-  );
-
   const Toast = () => {
     if (!toast) return null;
     return (
@@ -336,7 +319,7 @@ function AbsenKegiatanView({ apiData, reload }) {
               </div>
               {/* Foto thumbnail jika hadir */}
               {isHadir && kegiatan.fotoAbsen && (
-                <button
+                <button type="button"
                   onClick={() => setPreviewFoto(kegiatan.fotoAbsen)}
                   className="w-12 h-12 rounded-xl overflow-hidden border-2 border-white shadow-md hover:scale-110 transition-transform flex-shrink-0 relative group">
                   <img src={kegiatan.fotoAbsen} alt="Foto absen" className="w-full h-full object-cover" />
@@ -399,7 +382,7 @@ function AbsenKegiatanView({ apiData, reload }) {
 
           {/* Action */}
           {isPending ? (
-            <button onClick={() => handleBukaAbsen(kegiatan)}
+            <button type="button" onClick={() => handleBukaAbsen(kegiatan)}
               className="w-full mt-auto py-2.5 rounded-xl bg-[#6C63FF] hover:bg-[#5a52d5] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-[#6C63FF]/20">
               <UserCheck className="w-3.5 h-3.5" /> Absen Sekarang
             </button>
@@ -441,7 +424,7 @@ function AbsenKegiatanView({ apiData, reload }) {
                   <p className="text-xs text-white/85 mt-0.5">Konfirmasi kehadiran</p>
                 </div>
               </div>
-              <button onClick={() => setAbsenModalOpen(false)} className="p-2 rounded-lg hover:bg-white/20 text-white">
+              <button type="button" aria-label="Tutup" onClick={() => setAbsenModalOpen(false)} className="p-2 rounded-lg hover:bg-white/20 text-white">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -469,7 +452,7 @@ function AbsenKegiatanView({ apiData, reload }) {
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wide">Status Kehadiran</label>
               <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => setAbsenStatus('hadir')}
+                <button type="button" onClick={() => setAbsenStatus('hadir')}
                   className={`flex items-center gap-2 p-4 rounded-xl border-2 transition-all ${
                     absenStatus === 'hadir' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-white hover:border-slate-300'
                   }`}>
@@ -481,7 +464,7 @@ function AbsenKegiatanView({ apiData, reload }) {
                     <p className="text-[10px] text-slate-500">+ Foto</p>
                   </div>
                 </button>
-                <button onClick={() => setAbsenStatus('tidak-hadir')}
+                <button type="button" onClick={() => setAbsenStatus('tidak-hadir')}
                   className={`flex items-center gap-2 p-4 rounded-xl border-2 transition-all ${
                     absenStatus === 'tidak-hadir' ? 'border-red-500 bg-red-50' : 'border-slate-200 bg-white hover:border-slate-300'
                   }`}>
@@ -506,7 +489,7 @@ function AbsenKegiatanView({ apiData, reload }) {
                 {/* IDLE */}
                 {fotoMode === 'idle' && (
                   <div className="grid grid-cols-2 gap-3">
-                    <button onClick={startCamera}
+                    <button type="button" onClick={startCamera}
                       className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-[#6C63FF]/50 hover:bg-[#6C63FF]/5 transition-all group">
                       <div className="w-12 h-12 rounded-full bg-[#6C63FF]/10 flex items-center justify-center group-hover:scale-110 transition-transform">
                         <Camera className="w-6 h-6 text-[#6C63FF]" />
@@ -551,11 +534,11 @@ function AbsenKegiatanView({ apiData, reload }) {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <button onClick={handleHapusFoto}
+                      <button type="button" onClick={handleHapusFoto}
                         className="flex-1 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 flex items-center justify-center gap-2 transition-colors">
                         <X className="w-3.5 h-3.5" /> Batal
                       </button>
-                      <button onClick={captureFoto}
+                      <button type="button" onClick={captureFoto}
                         className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-[#6C63FF] hover:bg-[#5a52d5] flex items-center justify-center gap-2 shadow-lg shadow-[#6C63FF]/25 transition-colors">
                         <Camera className="w-3.5 h-3.5" /> Ambil Foto
                       </button>
@@ -574,11 +557,11 @@ function AbsenKegiatanView({ apiData, reload }) {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <button onClick={handleHapusFoto}
+                      <button type="button" onClick={handleHapusFoto}
                         className="flex-1 py-2.5 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 flex items-center justify-center gap-2 transition-colors">
                         <Trash2 className="w-3.5 h-3.5" /> Hapus Foto
                       </button>
-                      <button onClick={startCamera}
+                      <button type="button" onClick={startCamera}
                         className="flex-1 py-2.5 rounded-xl text-xs font-bold text-[#6C63FF] bg-indigo-50 hover:bg-indigo-100 flex items-center justify-center gap-2 transition-colors">
                         <RefreshCw className="w-3.5 h-3.5" /> Ambil Ulang
                       </button>
@@ -602,11 +585,11 @@ function AbsenKegiatanView({ apiData, reload }) {
 
           {/* Footer */}
           <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50">
-            <button onClick={() => setAbsenModalOpen(false)}
+            <button type="button" onClick={() => setAbsenModalOpen(false)}
               className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
               Batal
             </button>
-            <button onClick={handleKonfirmasiAbsen} disabled={saving || (absenStatus === 'hadir' && !fotoData)}
+            <button type="button" onClick={handleKonfirmasiAbsen} disabled={saving || (absenStatus === 'hadir' && !fotoData)}
               className={`px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-lg ${
                 absenStatus === 'hadir' && !fotoData
                   ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
@@ -630,7 +613,7 @@ function AbsenKegiatanView({ apiData, reload }) {
         onClick={() => setPreviewFoto(null)}>
         <div className="relative max-w-lg w-full animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
           <img src={previewFoto} alt="Preview" className="w-full rounded-3xl shadow-2xl" />
-          <button onClick={() => setPreviewFoto(null)}
+          <button type="button" aria-label="Tutup" onClick={() => setPreviewFoto(null)}
             className="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white hover:bg-black/80 transition-colors">
             <X className="w-5 h-5" />
           </button>
@@ -658,7 +641,7 @@ function AbsenKegiatanView({ apiData, reload }) {
               <p className="text-white/85 text-sm mt-1">Absen kegiatan dengan bukti foto untuk verifikasi kehadiran.</p>
             </div>
           </div>
-          <button onClick={handleExportExcel}
+          <button type="button" onClick={handleExportExcel}
             className="flex items-center gap-2 bg-white text-[#6C63FF] px-4 py-2.5 rounded-xl font-bold text-sm shadow-lg hover:bg-slate-50 transition-all group">
             <FileSpreadsheet className="w-4 h-4" /> Export Excel
             <Download className="w-4 h-4 group-hover:translate-y-0.5 transition-transform" />
@@ -672,7 +655,7 @@ function AbsenKegiatanView({ apiData, reload }) {
           const Icon = stat.icon;
           return (
             <div key={i} className="group bg-white rounded-2xl p-5 border border-slate-100 hover:border-[#6C63FF]/30 hover:shadow-xl transition-all duration-300 relative">
-              <div className="absolute top-3 right-3"><InfoTooltip id={`stat-${i}`} text={stat.tooltip} /></div>
+              <div className="absolute top-3 right-3"><InfoTooltip text={stat.tooltip} /></div>
               <div className={`w-12 h-12 rounded-xl ${stat.color} flex items-center justify-center mb-4 transition-transform group-hover:scale-110`}>
                 <Icon className="w-6 h-6" />
               </div>
@@ -689,7 +672,7 @@ function AbsenKegiatanView({ apiData, reload }) {
 
       {/* TABS */}
       <div className="bg-white rounded-2xl border border-slate-100 p-2 inline-flex gap-1">
-        <button onClick={() => setActiveTab('pending')}
+        <button type="button" onClick={() => setActiveTab('pending')}
           className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
             activeTab === 'pending' ? 'bg-[#6C63FF] text-white shadow-lg shadow-[#6C63FF]/25' : 'text-slate-500 hover:bg-slate-50'
           }`}>
@@ -698,7 +681,7 @@ function AbsenKegiatanView({ apiData, reload }) {
             {kegiatanBelumDiabsen.length}
           </span>
         </button>
-        <button onClick={() => setActiveTab('riwayat')}
+        <button type="button" onClick={() => setActiveTab('riwayat')}
           className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
             activeTab === 'riwayat' ? 'bg-[#6C63FF] text-white shadow-lg shadow-[#6C63FF]/25' : 'text-slate-500 hover:bg-slate-50'
           }`}>
@@ -714,7 +697,7 @@ function AbsenKegiatanView({ apiData, reload }) {
         <div className="flex items-center gap-2 mb-4">
           <Filter className="w-4 h-4 text-[#6C63FF]" />
           <p className="text-sm font-bold text-slate-800">Pencarian & Filter</p>
-          <InfoTooltip id="filter-info" text="Cari kegiatan berdasarkan nama atau filter berdasarkan kategori." />
+          <InfoTooltip text="Cari kegiatan berdasarkan nama atau filter berdasarkan kategori." />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="md:col-span-2 relative">
@@ -754,9 +737,11 @@ function AbsenKegiatanView({ apiData, reload }) {
               <p className="text-sm text-slate-400 max-w-md mx-auto">Anda telah menyelesaikan semua absensi kegiatan untuk hari ini.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {filteredBelum.map(kegiatan => (<KegiatanCard key={kegiatan.id} kegiatan={kegiatan} isPending={true} />))}
-            </div>
+            <Halaman rows={filteredBelum} awal={`${searchTerm}|${filterKategori}`}>{(tampil) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                {tampil.map(kegiatan => (<React.Fragment key={kegiatan.id}>{KegiatanCard({ kegiatan, isPending: true })}</React.Fragment>))}
+              </div>
+            )}</Halaman>
           )}
         </div>
       ) : (
@@ -776,9 +761,11 @@ function AbsenKegiatanView({ apiData, reload }) {
               <p className="text-sm text-slate-400 max-w-md mx-auto">Riwayat absensi akan muncul di sini.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {filteredRiwayat.map(kegiatan => (<KegiatanCard key={kegiatan.id} kegiatan={kegiatan} isPending={false} />))}
-            </div>
+            <Halaman rows={filteredRiwayat} awal={`${searchTerm}|${filterKategori}`}>{(tampil) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                {tampil.map(kegiatan => (<React.Fragment key={kegiatan.id}>{KegiatanCard({ kegiatan, isPending: false })}</React.Fragment>))}
+              </div>
+            )}</Halaman>
           )}
         </div>
       )}
@@ -786,7 +773,7 @@ function AbsenKegiatanView({ apiData, reload }) {
       {/* MODALS */}
       {AbsenModal()}
       {PreviewFotoModal()}
-      <Toast />
+      {Toast()}
     </div>
   );
 }

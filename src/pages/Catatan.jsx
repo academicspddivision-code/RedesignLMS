@@ -1,16 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  BookOpen, Calendar, Users, ClipboardList, CheckCircle2, AlertCircle,
-  MessageSquare, Lightbulb, FileText, Folder, Info, X, Save, RotateCcw,
-  Send, Eye, Edit3, ChevronRight, ChevronDown, Search, Filter, Plus,
-  TrendingUp, Target, Award, Sparkles, Layers, Bookmark, ArrowLeft,
-  ArrowRight, Clock, MapPin, GraduationCap, User, Check, Star, List,
-  FileCheck2, AlertTriangle, ThumbsUp, Download, Printer, FileDown
+  BookOpen, Calendar, Users, ClipboardList, CheckCircle2, AlertCircle, MessageSquare, Lightbulb, FileText, Folder,
+  Info, X, Save, RotateCcw, Send, Eye, Edit3, ChevronDown, Search, Filter, TrendingUp, Target, Layers, Bookmark,
+  ArrowRight, GraduationCap, Check, List, FileCheck2, AlertTriangle, Download, Printer, FileDown,
 } from 'lucide-react';
 
 import { api } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import ApiState from '../components/ApiState';
+import InfoTooltip from '../components/InfoTooltip';
+import BackButton from '../components/BackButton';
+import Halaman from '../components/Halaman';
 function CatatanView({ apiData, reload }) {
   const [saving, setSaving] = useState(false);
   // ============================================================
@@ -23,7 +23,6 @@ function CatatanView({ apiData, reload }) {
   const [editCatatanId, setEditCatatanId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('semua');
-  const [infoTooltip, setInfoTooltip] = useState(null);
   const [chartAnimated, setChartAnimated] = useState(false);
   const [toast, setToast] = useState(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -64,13 +63,13 @@ function CatatanView({ apiData, reload }) {
   // ============================================================
   const kelasList = apiData.kelasList;
 
-  const kelasFiltered = kelasList.filter((k) => k.judul.toLowerCase().includes(searchTerm.toLowerCase()));
+  const kelasFiltered = kelasList.filter((k) => String(k.judul ?? '').toLowerCase().includes(searchTerm.toLowerCase()));
 
   const catatanFiltered = riwayatCatatan.filter((c) => {
     const matchSearch =
       searchTerm === '' ||
-      c.topik.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.kelasNama.toLowerCase().includes(searchTerm.toLowerCase());
+      String(c.topik ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      String(c.kelasNama ?? '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchStatus = filterStatus === 'semua' ||
       (filterStatus === 'lengkap' && c.materi && c.project && c.sikap && c.solusi) ||
       (filterStatus === 'draft' && (!c.materi || !c.project || !c.sikap));
@@ -280,24 +279,6 @@ function CatatanView({ apiData, reload }) {
   // ============================================================
   // KOMPONEN: InfoTooltip
   // ============================================================
-  const InfoTooltip = ({ id, text }) => (
-    <div className="relative inline-block">
-      <button
-        onMouseEnter={() => setInfoTooltip(id)}
-        onMouseLeave={() => setInfoTooltip(null)}
-        className="p-1 rounded-full text-slate-400 hover:text-[#6C63FF] hover:bg-slate-100 transition-colors"
-      >
-        <Info className="w-3.5 h-3.5" />
-      </button>
-      {infoTooltip === id && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 bg-slate-800 text-white text-[11px] rounded-lg p-2.5 shadow-xl z-[200] animate-in fade-in zoom-in duration-150 leading-snug">
-          {text}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 w-2 h-2 bg-slate-800 rotate-45"></div>
-        </div>
-      )}
-    </div>
-  );
-
   const Toast = () => {
     if (!toast) return null;
     return (
@@ -365,7 +346,7 @@ function CatatanView({ apiData, reload }) {
           <p className="text-sm font-bold text-slate-700">{kelas.totalPertemuan}</p>
         </div>
       </div>
-      <button
+      <button type="button"
         onClick={() => handleCreateCatatan(kelas)}
         className="mt-auto w-full py-2.5 rounded-xl border-2 border-dashed border-slate-200 text-slate-500 text-xs font-bold hover:border-[#6C63FF]/40 hover:text-[#6C63FF] hover:bg-[#6C63FF]/5 transition-all flex items-center justify-center gap-2"
       >
@@ -388,7 +369,7 @@ function CatatanView({ apiData, reload }) {
         <div className="flex items-center justify-center gap-2 mb-6">
           <TrendingUp className="w-5 h-5 text-[#6C63FF]" />
           <h3 className="font-bold text-slate-800 text-lg">Ringkasan Catatan</h3>
-          <InfoTooltip id="ringkasan-info" text="Ringkasan kelengkapan catatan Anda hari ini." />
+          <InfoTooltip text="Ringkasan kelengkapan catatan Anda hari ini." />
         </div>
         <div className="grid grid-cols-4 gap-4 mb-6">
           <div className="text-center">
@@ -504,18 +485,13 @@ function CatatanView({ apiData, reload }) {
 
     return (
       <div className="space-y-5">
-        <button
-          onClick={() => { setViewMode('list'); setEditCatatanId(null); }}
-          className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#6C63FF] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" /> {isEditMode ? 'Batal Edit' : 'Kembali ke Daftar Kelas'}
-        </button>
 
         <div className={`relative overflow-hidden bg-gradient-to-r ${isEditMode ? 'from-orange-500 to-amber-500' : 'from-[#8B5CF6] to-[#A78BFA]'} rounded-3xl p-6 md:p-8 shadow-xl`}>
           <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-20 -mt-20"></div>
           <div className="absolute bottom-0 right-20 w-32 h-32 bg-white/10 rounded-full -mb-10"></div>
           <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
+              <BackButton onClick={() => { setViewMode('list'); setEditCatatanId(null); }} label={isEditMode ? 'Batal Edit' : 'Kembali ke Daftar Kelas'} className="mt-2" />
               <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center flex-shrink-0">
                 {isEditMode ? <Edit3 className="w-7 h-7 text-white" /> : <FileText className="w-7 h-7 text-white" />}
               </div>
@@ -552,7 +528,7 @@ function CatatanView({ apiData, reload }) {
               <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Kelas</p>
               <p className="text-sm font-semibold text-slate-800 truncate">{selectedKelas?.judul}</p>
             </div>
-            <InfoTooltip id="form-kelas-info" text="Catatan akan disimpan untuk kelas ini." />
+            <InfoTooltip text="Catatan akan disimpan untuk kelas ini." />
           </div>
           <div>
             <label className="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wide">
@@ -632,15 +608,15 @@ function CatatanView({ apiData, reload }) {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button onClick={handleReset}
+              <button type="button" onClick={handleReset}
                 className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition-colors">
                 <RotateCcw className="w-4 h-4" /> {isEditMode ? 'Kembalikan' : 'Reset Formulir'}
               </button>
-              <button disabled={saving} onClick={() => handleSaveCatatan(true)}
+              <button type="button" disabled={saving} onClick={() => handleSaveCatatan(true)}
                 className="px-4 py-2.5 rounded-xl text-sm font-semibold text-[#6C63FF] bg-indigo-50 hover:bg-indigo-100 flex items-center gap-2 transition-colors">
                 <Save className="w-4 h-4" /> Simpan Draft
               </button>
-              <button disabled={saving} onClick={() => handleSaveCatatan(false)}
+              <button type="button" disabled={saving} onClick={() => handleSaveCatatan(false)}
                 className={`px-5 py-2.5 rounded-xl text-sm font-bold text-white ${isEditMode ? 'bg-orange-500 hover:bg-orange-600' : 'bg-[#6C63FF] hover:bg-[#5a52d5]'} flex items-center gap-2 shadow-lg transition-all transform hover:-translate-y-0.5`}>
                 {isEditMode ? <><Save className="w-4 h-4" /> Simpan Perubahan</> : <><Send className="w-4 h-4" /> Kirim Catatan</>}
               </button>
@@ -673,20 +649,14 @@ function CatatanView({ apiData, reload }) {
 
     return (
       <div className="space-y-5">
-        {/* Back button */}
-        <button
-          onClick={() => setViewMode('list')}
-          className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#6C63FF] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" /> Kembali ke Riwayat
-        </button>
 
         {/* ============ 1. RINGKASAN CATATAN (PALING ATAS) ============ */}
         <div className="bg-white rounded-2xl border border-slate-100 p-6">
-          <div className="flex items-center justify-center gap-2 mb-5">
+          <div className="relative flex items-center justify-center gap-2 mb-5 min-h-10 px-12">
+            <BackButton onClick={() => setViewMode('list')} label="Kembali ke Riwayat" className="absolute left-0 top-0" />
             <TrendingUp className="w-5 h-5 text-[#6C63FF]" />
             <h3 className="font-bold text-slate-800">Ringkasan Catatan</h3>
-            <InfoTooltip id="detail-ringkasan" text="Kelengkapan catatan pertemuan ini." />
+            <InfoTooltip text="Kelengkapan catatan pertemuan ini." />
           </div>
           <div className="grid grid-cols-4 gap-4 mb-6">
             <div className="text-center">
@@ -795,28 +765,28 @@ function CatatanView({ apiData, reload }) {
             <span>Catatan dibuat pada <span className="font-bold text-slate-700">{c.tanggal}</span></span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <button type="button"
               onClick={() => setPreviewOpen(true)}
               title="Lihat preview sebelum download"
               className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition-colors"
             >
               <Eye className="w-4 h-4" /> Preview
             </button>
-            <button
+            <button type="button"
               onClick={() => handlePrintPDF(c)}
               title="Buka dialog print browser"
               className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition-colors"
             >
               <Printer className="w-4 h-4" /> Print
             </button>
-            <button
+            <button type="button"
               onClick={() => handleDownloadPDF(c)}
               title="Unduh catatan sebagai file"
               className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition-colors"
             >
               <Download className="w-4 h-4" /> Download PDF
             </button>
-            <button
+            <button type="button"
               onClick={() => handleEditCatatan(c)}
               title="Edit catatan ini"
               className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#6C63FF] hover:bg-[#5a52d5] flex items-center gap-2 transition-colors shadow-lg shadow-[#6C63FF]/25"
@@ -840,7 +810,7 @@ function CatatanView({ apiData, reload }) {
                     <p className="text-xs text-white/85">Pertemuan ke-{c.pertemuan} • {c.topik}</p>
                   </div>
                 </div>
-                <button onClick={() => setPreviewOpen(false)} className="p-2 rounded-lg hover:bg-white/20 text-white">
+                <button type="button" aria-label="Tutup" onClick={() => setPreviewOpen(false)} className="p-2 rounded-lg hover:bg-white/20 text-white">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -859,13 +829,13 @@ function CatatanView({ apiData, reload }) {
                 </div>
               </div>
               <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3 bg-white">
-                <button onClick={() => setPreviewOpen(false)} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">Tutup</button>
+                <button type="button" onClick={() => setPreviewOpen(false)} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">Tutup</button>
                 <div className="flex items-center gap-2">
-                  <button onClick={() => { setPreviewOpen(false); handlePrintPDF(c); }}
+                  <button type="button" onClick={() => { setPreviewOpen(false); handlePrintPDF(c); }}
                     className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 flex items-center gap-2">
                     <Printer className="w-3.5 h-3.5" /> Print
                   </button>
-                  <button onClick={() => { setPreviewOpen(false); handleDownloadPDF(c); }}
+                  <button type="button" onClick={() => { setPreviewOpen(false); handleDownloadPDF(c); }}
                     className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-[#6C63FF] hover:bg-[#5a52d5] flex items-center gap-2 shadow-lg shadow-[#6C63FF]/25">
                     <FileDown className="w-3.5 h-3.5" /> Download
                   </button>
@@ -896,12 +866,12 @@ function CatatanView({ apiData, reload }) {
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-100 p-2 inline-flex gap-1">
-        <button onClick={() => setActiveTab('kelas')}
+        <button type="button" onClick={() => setActiveTab('kelas')}
           className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'kelas' ? 'bg-[#6C63FF] text-white shadow-lg shadow-[#6C63FF]/25' : 'text-slate-500 hover:bg-slate-50'}`}>
           <GraduationCap className="w-4 h-4" /> Kelas Saya
           <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${activeTab === 'kelas' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'}`}>{kelasList.length}</span>
         </button>
-        <button onClick={() => setActiveTab('riwayat')}
+        <button type="button" onClick={() => setActiveTab('riwayat')}
           className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'riwayat' ? 'bg-[#6C63FF] text-white shadow-lg shadow-[#6C63FF]/25' : 'text-slate-500 hover:bg-slate-50'}`}>
           <ClipboardList className="w-4 h-4" /> Riwayat Catatan
           <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${activeTab === 'riwayat' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'}`}>{riwayatCatatan.length}</span>
@@ -912,7 +882,7 @@ function CatatanView({ apiData, reload }) {
         <div className="flex items-center gap-2 mb-4">
           <Filter className="w-4 h-4 text-[#6C63FF]" />
           <p className="text-sm font-bold text-slate-800">Pencarian & Filter</p>
-          <InfoTooltip id="filter-info" text="Cari kelas atau catatan berdasarkan kata kunci dan status." />
+          <InfoTooltip text="Cari kelas atau catatan berdasarkan kata kunci dan status." />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="md:col-span-2 relative">
@@ -940,7 +910,7 @@ function CatatanView({ apiData, reload }) {
             {activeTab === 'kelas' ? 'kelas' : 'catatan'}
           </p>
           {(searchTerm || filterStatus !== 'semua') && (
-            <button onClick={() => { setSearchTerm(''); setFilterStatus('semua'); }}
+            <button type="button" onClick={() => { setSearchTerm(''); setFilterStatus('semua'); }}
               className="text-xs font-semibold text-red-500 hover:text-red-600 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-red-50 transition-colors">
               <X className="w-3 h-3" /> Reset
             </button>
@@ -956,13 +926,15 @@ function CatatanView({ apiData, reload }) {
             <p className="text-sm text-slate-400">Coba ubah kata kunci pencarian Anda.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            {kelasFiltered.map((kelas) => <KelasCard key={kelas.id} kelas={kelas} />)}
-          </div>
+          <Halaman rows={kelasFiltered} awal={`${searchTerm}|${filterStatus}`}>{(tampil) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {tampil.map((kelas) => <React.Fragment key={kelas.id}>{KelasCard({ kelas })}</React.Fragment>)}
+            </div>
+          )}</Halaman>
         )
       ) : (
         <div className="space-y-5">
-          <RingkasanCatatan />
+          {RingkasanCatatan()}
           {catatanFiltered.length === 0 ? (
             <div className="bg-white rounded-3xl border border-slate-100 p-12 text-center">
               <div className="w-20 h-20 rounded-3xl bg-slate-50 flex items-center justify-center mx-auto mb-4"><FileText className="w-10 h-10 text-slate-300" /></div>
@@ -970,9 +942,11 @@ function CatatanView({ apiData, reload }) {
               <p className="text-sm text-slate-400">Mulai buat catatan dari tab "Kelas Saya".</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {catatanFiltered.map((c) => <RiwayatCard key={c.id} catatan={c} />)}
-            </div>
+            <Halaman rows={catatanFiltered} awal={`${searchTerm}|${filterStatus}`}>{(tampil) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {tampil.map((c) => <React.Fragment key={c.id}>{RiwayatCard({ catatan: c })}</React.Fragment>)}
+              </div>
+            )}</Halaman>
           )}
         </div>
       )}
@@ -988,7 +962,7 @@ function CatatanView({ apiData, reload }) {
       {viewMode === 'list' && ListView()}
       {viewMode === 'form' && FormCatatan()}
       {viewMode === 'detail' && DetailCatatan()}
-      <Toast />
+      {Toast()}
     </>
   );
 }

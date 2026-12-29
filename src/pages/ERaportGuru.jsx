@@ -1,17 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Award, Users, ClipboardList, CheckCircle2, AlertCircle, Clock,
-  TrendingUp, FileText, Search, Filter, ChevronDown, ArrowLeft,
-  ArrowRight, Edit3, Save, X, Info, Download, Eye, Send, Lock,
-  Unlock, Sparkles, BookOpen, GraduationCap, Target, Star,
-  BarChart3, UserCheck, UserX, UserMinus, Calendar, Layers,
-  Check, AlertTriangle, MessageSquare, Percent, FileCheck2,
-  RefreshCw, Upload, MoreVertical, Plus, ChevronRight
+  Award, Users, ClipboardList, CheckCircle2, AlertCircle, TrendingUp, Search, Filter, ChevronDown, ArrowRight,
+  Edit3, Save, X, Info, Eye, Send, Lock, Unlock, GraduationCap, Target, UserCheck, Calendar, Layers, Percent,
 } from 'lucide-react';
 
 import { api } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import ApiState from '../components/ApiState';
+import InfoTooltip from '../components/InfoTooltip';
+import BackButton from '../components/BackButton';
+import Halaman from '../components/Halaman';
 
 function ERaportGuruView({ apiData, reload }) {
   const [saving, setSaving] = useState(false);
@@ -24,7 +22,6 @@ function ERaportGuruView({ apiData, reload }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('semua');
   const [filterSemester, setFilterSemester] = useState('semua');
-  const [infoTooltip, setInfoTooltip] = useState(null);
   const [chartAnimated, setChartAnimated] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -192,24 +189,6 @@ function ERaportGuruView({ apiData, reload }) {
   // ============================================================
   // INFO TOOLTIP
   // ============================================================
-  const InfoTooltip = ({ id, text }) => (
-    <div className="relative inline-block">
-      <button
-        onMouseEnter={() => setInfoTooltip(id)}
-        onMouseLeave={() => setInfoTooltip(null)}
-        className="p-1 rounded-full text-slate-400 hover:text-[#6C63FF] hover:bg-slate-100 transition-colors"
-      >
-        <Info className="w-3.5 h-3.5" />
-      </button>
-      {infoTooltip === id && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 bg-slate-800 text-white text-[11px] rounded-lg p-2.5 shadow-xl z-[200] animate-in fade-in zoom-in duration-150 leading-snug">
-          {text}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 w-2 h-2 bg-slate-800 rotate-45"></div>
-        </div>
-      )}
-    </div>
-  );
-
   const Toast = () => {
     if (!toast) return null;
     return (
@@ -233,8 +212,8 @@ function ERaportGuruView({ apiData, reload }) {
     const kelasFiltered = kelasList.filter(k => {
       const matchSearch =
         searchTerm === '' ||
-        k.nama.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        k.deskripsi.toLowerCase().includes(searchTerm.toLowerCase());
+        String(k.nama ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        String(k.deskripsi ?? '').toLowerCase().includes(searchTerm.toLowerCase());
       const matchStatus = filterStatus === 'semua' || k.status === filterStatus.toUpperCase();
       const matchSemester = filterSemester === 'semua' || String(k.semesterId) === filterSemester;
       return matchSearch && matchStatus && matchSemester;
@@ -271,7 +250,7 @@ function ERaportGuruView({ apiData, reload }) {
             return (
               <div key={i} className="group bg-white rounded-2xl p-5 border border-slate-100 hover:border-[#6C63FF]/30 hover:shadow-xl hover:shadow-[#6C63FF]/5 transition-all duration-300 relative">
                 <div className="absolute top-3 right-3">
-                  <InfoTooltip id={`stat-${i}`} text={stat.tooltip} />
+                  <InfoTooltip text={stat.tooltip} />
                 </div>
                 <div className={`w-12 h-12 rounded-xl ${stat.color} flex items-center justify-center mb-4 transition-transform group-hover:scale-110`}>
                   <Icon className="w-6 h-6" />
@@ -292,7 +271,7 @@ function ERaportGuruView({ apiData, reload }) {
           <div className="flex items-center gap-2 mb-4">
             <Filter className="w-4 h-4 text-[#6C63FF]" />
             <p className="text-sm font-bold text-slate-800">Filter & Pencarian</p>
-            <InfoTooltip id="filter-list-info" text="Filter batch berdasarkan nama, status, atau semester." />
+            <InfoTooltip text="Filter batch berdasarkan nama, status, atau semester." />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div className="md:col-span-2 relative">
@@ -338,7 +317,7 @@ function ERaportGuruView({ apiData, reload }) {
               <span className="font-bold text-slate-700">{kelasList.length}</span> batch
             </p>
             {(searchTerm || filterStatus !== 'semua' || filterSemester !== 'semua') && (
-              <button
+              <button type="button"
                 onClick={() => { setSearchTerm(''); setFilterStatus('semua'); setFilterSemester('semua'); }}
                 className="text-xs font-semibold text-red-500 hover:text-red-600 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-red-50 transition-colors"
               >
@@ -361,7 +340,7 @@ function ERaportGuruView({ apiData, reload }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {kelasFiltered.map((kelas) => {
               const statusInfo = getStatusBadge(kelas.status);
-              const progress = Math.round((kelas.sudahDinilai / kelas.totalSiswa) * 100);
+              const progress = kelas.totalSiswa ? Math.round((kelas.sudahDinilai / kelas.totalSiswa) * 100) : 0;
               return (
                 <div key={kelas.id} className="bg-white rounded-2xl border border-slate-100 hover:border-[#6C63FF]/30 hover:shadow-xl hover:shadow-[#6C63FF]/5 transition-all duration-300 overflow-hidden group">
                   {/* Header */}
@@ -435,7 +414,7 @@ function ERaportGuruView({ apiData, reload }) {
                     </div>
 
                     {/* Action */}
-                    <button
+                    <button type="button"
                       onClick={() => { setSelectedKelas(kelas); setViewMode('detail'); }}
                       className="w-full py-2.5 rounded-xl bg-[#6C63FF] hover:bg-[#5a52d5] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-[#6C63FF]/25 group-hover:shadow-xl"
                     >
@@ -460,7 +439,7 @@ function ERaportGuruView({ apiData, reload }) {
 
     const siswaKelas = siswaList.filter(s => s.kelasId === selectedKelas.id);
     const siswaFiltered = siswaKelas.filter(s => {
-      const matchSearch = searchTerm === '' || s.nama.toLowerCase().includes(searchTerm.toLowerCase()) || s.nis.includes(searchTerm);
+      const matchSearch = searchTerm === '' || String(s.nama ?? '').toLowerCase().includes(searchTerm.toLowerCase()) || String(s.nis ?? '').includes(searchTerm);
       const matchStatus = filterStatus === 'semua' ||
         (filterStatus === 'selesai' && s.status === 'completed') ||
         (filterStatus === 'belum' && s.status === 'draft');
@@ -474,13 +453,6 @@ function ERaportGuruView({ apiData, reload }) {
 
     return (
       <div className="space-y-5">
-        {/* Back */}
-        <button
-          onClick={() => setViewMode('list')}
-          className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#6C63FF] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" /> Kembali ke Daftar Batch
-        </button>
 
         {/* Header Banner */}
         <div className="relative overflow-hidden bg-gradient-to-r from-[#6C63FF] to-[#8B83FF] rounded-3xl p-6 md:p-8 shadow-xl shadow-[#6C63FF]/20">
@@ -488,6 +460,7 @@ function ERaportGuruView({ apiData, reload }) {
           <div className="absolute bottom-0 right-20 w-32 h-32 bg-white/10 rounded-full -mb-10"></div>
           <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
+              <BackButton onClick={() => setViewMode('list')} label="Kembali ke Daftar Batch" className="mt-2" />
               <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center flex-shrink-0">
                 <Layers className="w-7 h-7 text-white" />
               </div>
@@ -585,9 +558,9 @@ function ERaportGuruView({ apiData, reload }) {
             <div className="flex items-center gap-2">
               <ClipboardList className="w-4 h-4 text-[#6C63FF]" />
               <p className="text-sm font-bold text-slate-800">Daftar Entry ({siswaFiltered.length})</p>
-              <InfoTooltip id="tabel-info" text="Daftar siswa dalam kelas ini. Klik Input/Edit untuk memberi nilai." />
+              <InfoTooltip text="Daftar siswa dalam kelas ini. Klik Input/Edit untuk memberi nilai." />
             </div>
-            <button
+            <button type="button"
               onClick={handlePublishBatch}
               disabled={progress < 100}
               title={progress < 100 ? 'Selesaikan semua penilaian sebelum publish' : 'Publish batch ini'}
@@ -602,101 +575,103 @@ function ERaportGuruView({ apiData, reload }) {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-100">
-                  <th className="text-left px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">ID</th>
-                  <th className="text-left px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Siswa</th>
-                  <th className="text-center px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Avg Proyek</th>
-                  <th className="text-center px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Logika/CT</th>
-                  <th className="text-center px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Kreativitas</th>
-                  <th className="text-left px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Catatan</th>
-                  <th className="text-right px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {siswaFiltered.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="text-center py-12">
-                      <div className="w-16 h-16 rounded-3xl bg-slate-50 flex items-center justify-center mx-auto mb-3">
-                        <Search className="w-8 h-8 text-slate-300" />
-                      </div>
-                      <p className="text-sm text-slate-400">Tidak ada siswa ditemukan</p>
-                    </td>
+          <Halaman rows={siswaFiltered} awal={`${selectedKelas?.id}|${searchTerm}|${filterStatus}`}>{(tampil) => (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-100">
+                    <th className="text-left px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">ID</th>
+                    <th className="text-left px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Siswa</th>
+                    <th className="text-center px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Avg Proyek</th>
+                    <th className="text-center px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Logika/CT</th>
+                    <th className="text-center px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Kreativitas</th>
+                    <th className="text-left px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Catatan</th>
+                    <th className="text-right px-5 py-3 font-semibold text-slate-500 uppercase text-[10px] tracking-wider">Aksi</th>
                   </tr>
-                ) : (
-                  siswaFiltered.map((siswa) => (
-                    <tr key={siswa.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
-                      <td className="px-5 py-4 text-slate-500 font-medium">{siswa.id}</td>
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#6C63FF] to-[#8B83FF] flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
-                            {siswa.nama.charAt(0)}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-semibold text-slate-800 truncate">{siswa.nama}</p>
-                            <p className="text-[10px] text-slate-400">user_id: {siswa.userId} • {siswa.nis}</p>
-                          </div>
+                </thead>
+                <tbody>
+                  {siswaFiltered.length === 0 ? (
+                    <tr>
+                      <td colSpan="7" className="text-center py-12">
+                        <div className="w-16 h-16 rounded-3xl bg-slate-50 flex items-center justify-center mx-auto mb-3">
+                          <Search className="w-8 h-8 text-slate-300" />
                         </div>
-                      </td>
-                      <td className="px-5 py-4 text-center">
-                        {siswa.nilaiProyek ? (
-                          <span className="font-bold text-slate-800">{siswa.nilaiProyek}</span>
-                        ) : (
-                          <span className="text-slate-300">-</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-4 text-center">
-                        {siswa.nilaiLogika ? (
-                          <div className="flex flex-col items-center gap-0.5">
-                            <span className="font-bold text-slate-800">{siswa.nilaiLogika}</span>
-                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${getPredikatColor(siswa.predikatLogika)}`}>
-                              {siswa.predikatLogika}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-slate-300">-</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-4 text-center">
-                        {siswa.nilaiKreativitas ? (
-                          <div className="flex flex-col items-center gap-0.5">
-                            <span className="font-bold text-slate-800">{siswa.nilaiKreativitas}</span>
-                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${getPredikatColor(siswa.predikatKreativitas)}`}>
-                              {siswa.predikatKreativitas}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-slate-300">-</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-4 max-w-[200px]">
-                        {siswa.catatan ? (
-                          <p className="text-xs text-slate-600 line-clamp-2 leading-snug">{siswa.catatan}</p>
-                        ) : (
-                          <span className="text-slate-300 text-xs italic">Belum ada catatan</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          onClick={() => openFormNilai(siswa, selectedKelas)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                            siswa.status === 'completed'
-                              ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                              : 'bg-[#6C63FF] hover:bg-[#5a52d5] text-white shadow-lg shadow-[#6C63FF]/25'
-                          }`}
-                        >
-                          <Edit3 className="w-3 h-3" />
-                          {siswa.status === 'completed' ? 'Edit' : 'Input'}
-                        </button>
+                        <p className="text-sm text-slate-400">Tidak ada siswa ditemukan</p>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    tampil.map((siswa) => (
+                      <tr key={siswa.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                        <td className="px-5 py-4 text-slate-500 font-medium">{siswa.id}</td>
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#6C63FF] to-[#8B83FF] flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                              {siswa.nama.charAt(0)}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-slate-800 truncate">{siswa.nama}</p>
+                              <p className="text-[10px] text-slate-400">user_id: {siswa.userId} • {siswa.nis}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-4 text-center">
+                          {siswa.nilaiProyek ? (
+                            <span className="font-bold text-slate-800">{siswa.nilaiProyek}</span>
+                          ) : (
+                            <span className="text-slate-300">-</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-4 text-center">
+                          {siswa.nilaiLogika ? (
+                            <div className="flex flex-col items-center gap-0.5">
+                              <span className="font-bold text-slate-800">{siswa.nilaiLogika}</span>
+                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${getPredikatColor(siswa.predikatLogika)}`}>
+                                {siswa.predikatLogika}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-slate-300">-</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-4 text-center">
+                          {siswa.nilaiKreativitas ? (
+                            <div className="flex flex-col items-center gap-0.5">
+                              <span className="font-bold text-slate-800">{siswa.nilaiKreativitas}</span>
+                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${getPredikatColor(siswa.predikatKreativitas)}`}>
+                                {siswa.predikatKreativitas}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-slate-300">-</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-4 max-w-[200px]">
+                          {siswa.catatan ? (
+                            <p className="text-xs text-slate-600 line-clamp-2 leading-snug">{siswa.catatan}</p>
+                          ) : (
+                            <span className="text-slate-300 text-xs italic">Belum ada catatan</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <button type="button"
+                            onClick={() => openFormNilai(siswa, selectedKelas)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                              siswa.status === 'completed'
+                                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                : 'bg-[#6C63FF] hover:bg-[#5a52d5] text-white shadow-lg shadow-[#6C63FF]/25'
+                            }`}
+                          >
+                            <Edit3 className="w-3 h-3" />
+                            {siswa.status === 'completed' ? 'Edit' : 'Input'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}</Halaman>
         </div>
       </div>
     );
@@ -721,13 +696,6 @@ function ERaportGuruView({ apiData, reload }) {
 
     return (
       <div className="space-y-5">
-        {/* Back */}
-        <button
-          onClick={() => setViewMode('detail')}
-          className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#6C63FF] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" /> Kembali ke Batch
-        </button>
 
         {/* Header Banner */}
         <div className="relative overflow-hidden bg-gradient-to-r from-[#8B5CF6] to-[#A78BFA] rounded-3xl p-6 md:p-8 shadow-xl shadow-purple-200/50">
@@ -735,6 +703,7 @@ function ERaportGuruView({ apiData, reload }) {
           <div className="absolute bottom-0 right-20 w-32 h-32 bg-white/10 rounded-full -mb-10"></div>
           <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
+              <BackButton onClick={() => setViewMode('detail')} label="Kembali ke Batch" className="mt-2" />
               <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center flex-shrink-0">
                 <Edit3 className="w-7 h-7 text-white" />
               </div>
@@ -767,7 +736,7 @@ function ERaportGuruView({ apiData, reload }) {
               <h3 className="font-bold text-slate-800">Info Umum</h3>
               <p className="text-xs text-slate-400 mt-0.5">Informasi dasar kursus</p>
             </div>
-            <InfoTooltip id="info-umum" text="Informasi platform dan kategori kursus yang diampu." />
+            <InfoTooltip text="Informasi platform dan kategori kursus yang diampu." />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -808,7 +777,7 @@ function ERaportGuruView({ apiData, reload }) {
               <h3 className="font-bold text-slate-800">Penilaian</h3>
               <p className="text-xs text-slate-400 mt-0.5">Berikan nilai untuk setiap aspek (skala 0-100)</p>
             </div>
-            <InfoTooltip id="penilaian-info" text="Nilai 0-100. Predikat otomatis terisi jika dikosongkan." />
+            <InfoTooltip text="Nilai 0-100. Predikat otomatis terisi jika dikosongkan." />
           </div>
 
           {/* Row 1 */}
@@ -929,7 +898,7 @@ function ERaportGuruView({ apiData, reload }) {
               <h3 className="font-bold text-slate-800">Rekap Kehadiran (Opsional)</h3>
               <p className="text-xs text-slate-400 mt-0.5">Rincian kehadiran siswa selama kursus</p>
             </div>
-            <InfoTooltip id="kehadiran-info" text="Jika kosong, nanti bisa ditarik otomatis dari data absensi." />
+            <InfoTooltip text="Jika kosong, nanti bisa ditarik otomatis dari data absensi." />
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -1003,13 +972,13 @@ function ERaportGuruView({ apiData, reload }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <button type="button"
               onClick={() => setViewMode('detail')}
               className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition-colors"
             >
               <X className="w-4 h-4" /> Batal
             </button>
-            <button
+            <button type="button"
               onClick={handleSimpanNilai}
               disabled={saving}
               className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#6C63FF] hover:bg-[#5a52d5] flex items-center gap-2 transition-colors shadow-lg shadow-[#6C63FF]/25"
@@ -1030,7 +999,7 @@ function ERaportGuruView({ apiData, reload }) {
       {viewMode === 'list' && ListView()}
       {viewMode === 'detail' && DetailKelasView()}
       {viewMode === 'form' && FormNilaiView()}
-      <Toast />
+      {Toast()}
     </>
   );
 }

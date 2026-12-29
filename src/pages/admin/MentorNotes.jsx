@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { NotebookPen, ArrowLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { NotebookPen, ChevronRight, ChevronDown } from 'lucide-react';
 import { useApi } from '../../lib/useApi';
 import { PageHeader, Card, Pager, EmptyRow, Spinner, ErrorBox, SearchInput, useDebounced, Badge, StatusBadge } from './ui';
 
@@ -20,8 +20,7 @@ function Detail({ id, onBack }) {
   const filled = data.pertemuan.filter((p) => p.catatan);
   return (
     <div className="space-y-5 pb-10">
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#6C63FF]"><ArrowLeft className="w-4 h-4" />Kembali ke daftar kursus</button>
-      <PageHeader icon={NotebookPen} title={k.nama} subtitle={[k.mentor && `Mentor: ${k.mentor}`, k.sekolah, k.jenjang, k.kategori].filter(Boolean).join(' · ')} />
+      <PageHeader icon={NotebookPen} onBack={onBack} backLabel="Kembali ke daftar kursus" title={k.nama} subtitle={[k.mentor && `Mentor: ${k.mentor}`, k.sekolah, k.jenjang, k.kategori].filter(Boolean).join(' · ')} />
       <p className="text-sm text-slate-500">{filled.length} dari {data.pertemuan.length} pertemuan memiliki catatan.</p>
       <div className="space-y-3">
         {data.pertemuan.map((p) => {

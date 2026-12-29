@@ -234,6 +234,7 @@ export default function AdminResourcePage({ config }) {
 
   const options = meta?.options || {};
   const caps = meta?.capabilities || {};
+  const adaAksi = trashed || Boolean(config.rowActions || caps.edit || caps.delete);
   const rows = data?.data || [];
   const ctx = { options, caps, reload: load, toast, setPanel, query, trashed };
 
@@ -321,18 +322,21 @@ export default function AdminResourcePage({ config }) {
               <thead className="bg-slate-50">
                 <tr>
                   {config.columns.map((c) => <th key={c.key} className={`${th} ${c.align === 'right' ? 'text-right' : ''}`}>{c.label}</th>)}
-                  <th className={`${th} text-right`}>Aksi</th>
+                  {adaAksi && <th className={`${th} text-right`}>Aksi</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/60">
+                  <tr
+                    key={row.id} className={`hover:bg-slate-50/60 ${config.onRowClick && !trashed ? 'cursor-pointer' : ''}`}
+                    onClick={config.onRowClick && !trashed ? (e) => { if (!e.target.closest('button, a, input')) config.onRowClick(row, ctx); } : undefined}
+                  >
                     {config.columns.map((c) => (
                       <td key={c.key} className={`${td} ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className || ''}`}>
                         {c.render ? c.render(row, ctx) : (row[c.key] ?? <span className="text-slate-300">—</span>)}
                       </td>
                     ))}
-                    <td className={`${td} text-right whitespace-nowrap`}>
+                    {adaAksi && <td className={`${td} text-right whitespace-nowrap`}>
                       <div className="inline-flex items-center gap-0.5">
                         {!trashed && config.rowActions?.(row, ctx).map((a) => (
                           <button key={a.label} type="button" title={a.label} aria-label={a.label} className={iconBtn} onClick={a.onClick}><a.icon className="w-4 h-4" /></button>
@@ -346,7 +350,7 @@ export default function AdminResourcePage({ config }) {
                           </>
                         )}
                       </div>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>

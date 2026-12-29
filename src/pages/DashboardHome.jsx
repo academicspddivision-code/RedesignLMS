@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  BookOpen, Award, TrendingUp, PlayCircle, Info, Clock, FileText,
-  Calendar as CalendarIcon, HelpCircle, PenTool, ChevronLeft, ChevronRight,
-  Eye, EyeOff, ShieldCheck, X, ExternalLink, Youtube, Sparkles, 
-  Search, ArrowLeft, Filter, Video, CheckCircle2,
-  BarChart3, Layers, Cloud, Radio, ChevronDown, Check
+import {
+  BookOpen, Award, TrendingUp, PlayCircle, Info, Clock, FileText, Calendar as CalendarIcon, HelpCircle, PenTool,
+  ChevronLeft, ChevronRight, Eye, EyeOff, ShieldCheck, X, ExternalLink, Youtube, Sparkles, Search, Filter, Video,
+  CheckCircle2, Cloud, Radio, ChevronDown, Check,
 } from 'lucide-react';
 
 import scratchLogo from '../scratch-logo-scaled.webp';
@@ -12,6 +10,7 @@ import bannerImg from '../bener 1 dashboard siswa.png';
 
 import { useApi } from '../lib/useApi';
 import { useAuth } from '../context/AuthContext';
+import BackButton from '../components/BackButton';
 
 // Data comes from GET /api/v1/peserta/dashboard (only the logged-in student's own data).
 const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -92,17 +91,11 @@ export default function DashboardHome({ onOpenCourse }) {
   const handleOpenCourse = (course) => {
     // MateriTugas opens the course stored under this key.
     if (course?.id) sessionStorage.setItem('lms.materi.courseId', String(course.id));
-    if (onOpenCourse) {
-      onOpenCourse(course);
-    } else {
-      // Fallback: kalau tidak ada handler, kasih feedback
-      console.log('Opening course:', course);
-      alert(`Membuka: ${course.title}`);
-    }
+    onOpenCourse(course);
   };
 
   const InfoButton = ({ cardKey }) => (
-    <button 
+    <button type="button" aria-label="Lihat Informasi" 
       onClick={() => toggleInfo(cardKey)}
       className={`p-1.5 rounded-full transition-colors duration-200 z-10 ${infoCards[cardKey] ? 'bg-indigo-50 text-[#7B61FF]' : 'text-slate-300 hover:bg-slate-50 hover:text-[#7B61FF]'}`}
       title="Lihat Informasi"
@@ -134,7 +127,7 @@ export default function DashboardHome({ onOpenCourse }) {
       {error && (
         <div className="mb-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between gap-3">
           <span>Gagal memuat data dashboard: {error.message}</span>
-          <button onClick={reload} className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-bold hover:bg-red-100">Coba lagi</button>
+          <button type="button" onClick={reload} className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-bold hover:bg-red-100">Coba lagi</button>
         </div>
       )}
       <div className={`grid grid-cols-1 xl:grid-cols-3 gap-6 transition-opacity ${loading ? 'opacity-60 pointer-events-none' : ''}`}>
@@ -153,7 +146,7 @@ export default function DashboardHome({ onOpenCourse }) {
                 Anda telah menjadi, <strong>Peserta</strong>{user?.sekolah?.nama ? <> di <strong>{user.sekolah.nama}</strong></> : null}.<br />
                 sekarang anda bisa mengakses modul yang ada dalam lms ini<br />
               </p>
-              <button onClick={handleHelpDesk} className="bg-white text-[#7B61FF] font-bold text-sm px-6 py-2.5 rounded-xl hover:bg-slate-50 transition-colors shadow-sm inline-flex items-center gap-2">
+              <button type="button" onClick={handleHelpDesk} className="bg-white text-[#7B61FF] font-bold text-sm px-6 py-2.5 rounded-xl hover:bg-slate-50 transition-colors shadow-sm inline-flex items-center gap-2">
                 <HelpCircle className="w-4 h-4" />
                 <span>Help Desk</span>
               </button>
@@ -231,7 +224,7 @@ export default function DashboardHome({ onOpenCourse }) {
                 <h3 className="text-base font-bold text-slate-800">In progress learning content</h3>
                 <InfoButton cardKey="inProgress" />
               </div>
-              <button onClick={() => setCurrentView('courses')} className="text-xs text-[#7B61FF] font-bold hover:underline flex items-center gap-1">
+              <button type="button" onClick={() => setCurrentView('courses')} className="text-xs text-[#7B61FF] font-bold hover:underline flex items-center gap-1">
                 View all <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -272,7 +265,7 @@ export default function DashboardHome({ onOpenCourse }) {
                         <span>{course.deadline}</span>
                       </div>
                     </div>
-                    <button 
+                    <button type="button" 
                       onClick={(e) => { e.stopPropagation(); handleOpenCourse(course); }}
                       className={`px-4 py-2 rounded-xl font-bold transition-all text-xs ${course.action === 'Continue' ? 'border-2 border-slate-800 text-slate-800 group-hover:bg-slate-800 group-hover:text-white' : 'border border-slate-200 text-slate-700 group-hover:bg-slate-100'}`}
                     >
@@ -291,7 +284,7 @@ export default function DashboardHome({ onOpenCourse }) {
                 <h3 className="text-base font-bold text-slate-800">Continue Watching</h3>
                 <InfoButton cardKey="continueWatching" />
               </div>
-              <button onClick={() => setCurrentView('videos')} className="text-xs text-[#7B61FF] font-bold hover:underline flex items-center gap-1">
+              <button type="button" onClick={() => setCurrentView('videos')} className="text-xs text-[#7B61FF] font-bold hover:underline flex items-center gap-1">
                 View All <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -322,7 +315,7 @@ export default function DashboardHome({ onOpenCourse }) {
                   <p className="text-[11px] text-slate-500 mt-0.5">Akses untuk aplikasi Scratch</p>
                 </div>
               </div>
-              <button onClick={() => setShowSteps(!showSteps)} className={`p-1.5 rounded-full transition-colors duration-200 ${showSteps ? 'bg-indigo-50 text-[#7B61FF]' : 'text-slate-400 hover:bg-slate-50 hover:text-[#7B61FF]'}`}>
+              <button type="button" aria-label="Informasi" onClick={() => setShowSteps(!showSteps)} className={`p-1.5 rounded-full transition-colors duration-200 ${showSteps ? 'bg-indigo-50 text-[#7B61FF]' : 'text-slate-400 hover:bg-slate-50 hover:text-[#7B61FF]'}`}>
                 <Info className="w-5 h-5" />
               </button>
             </div>
@@ -354,7 +347,7 @@ export default function DashboardHome({ onOpenCourse }) {
               <div className="bg-slate-50 rounded-2xl p-5 text-center border border-slate-100 animate-in fade-in">
                 <ShieldCheck className="w-8 h-8 text-[#7B61FF] mx-auto mb-2" />
                 <p className="text-[11px] text-slate-500 mb-4 px-2">Kredensial disembunyikan untuk menjaga keamanan akun Anda.</p>
-                <button onClick={() => setShowAccount(true)} className="w-full py-2.5 bg-white border border-[#7B61FF] text-[#7B61FF] rounded-xl text-xs font-bold hover:bg-[#7B61FF] hover:text-white transition-colors shadow-sm">
+                <button type="button" onClick={() => setShowAccount(true)} className="w-full py-2.5 bg-white border border-[#7B61FF] text-[#7B61FF] rounded-xl text-xs font-bold hover:bg-[#7B61FF] hover:text-white transition-colors shadow-sm">
                   Cek Akun Sekarang
                 </button>
               </div>
@@ -370,12 +363,12 @@ export default function DashboardHome({ onOpenCourse }) {
                     <span className={`text-sm font-bold text-[#7B61FF] ${!showPassword && 'tracking-[0.2em] mt-1'}`}>
                       {showPassword ? (scratch.password || '-') : '••••••••'}
                     </span>
-                    <button onClick={() => setShowPassword(!showPassword)} className="text-slate-400 hover:text-[#7B61FF] transition-colors bg-slate-50 p-1.5 rounded-lg">
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="text-slate-400 hover:text-[#7B61FF] transition-colors bg-slate-50 p-1.5 rounded-lg">
                       {showPassword ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
                     </button>
                   </div>
                 </div>
-                <button onClick={() => {setShowAccount(false); setShowPassword(false);}} className="w-full text-center text-[11px] font-bold text-slate-400 hover:text-slate-600 mt-2 transition-colors uppercase tracking-wider">
+                <button type="button" onClick={() => {setShowAccount(false); setShowPassword(false);}} className="w-full text-center text-[11px] font-bold text-slate-400 hover:text-slate-600 mt-2 transition-colors uppercase tracking-wider">
                   Tutup Detail
                 </button>
               </div>
@@ -417,12 +410,12 @@ export default function DashboardHome({ onOpenCourse }) {
           <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-800">Kalender LMS</h3>
-              <button className="text-slate-400 hover:text-slate-600"><CalendarIcon className="w-4 h-4" /></button>
+              <button type="button" aria-label="Kembali ke bulan ini" title="Bulan ini" onClick={() => { const d = new Date(); setCalMonth(new Date(d.getFullYear(), d.getMonth(), 1)); }} className="text-slate-400 hover:text-slate-600"><CalendarIcon className="w-4 h-4" /></button>
             </div>
             <div className="flex items-center justify-between mb-4 bg-slate-50 rounded-xl p-2">
-              <button onClick={() => shiftMonth(-1)} className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-md transition-colors"><ChevronLeft className="w-4 h-4" /></button>
+              <button type="button" aria-label="Sebelumnya" onClick={() => shiftMonth(-1)} className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-md transition-colors"><ChevronLeft className="w-4 h-4" /></button>
               <span className="text-sm font-bold text-slate-700">{MONTHS_ID[calMonth.getMonth()]} {calMonth.getFullYear()}</span>
-              <button onClick={() => shiftMonth(1)} className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-md transition-colors"><ChevronRight className="w-4 h-4" /></button>
+              <button type="button" aria-label="Berikutnya" onClick={() => shiftMonth(1)} className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-md transition-colors"><ChevronRight className="w-4 h-4" /></button>
             </div>
             <div className="grid grid-cols-7 gap-1 text-center mb-5">
               {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map(day => (<div key={day} className="text-[10px] font-bold text-slate-400 py-1">{day}</div>))}
@@ -479,7 +472,7 @@ function FilterDropdown({ categories, value, onChange }) {
 
   return (
     <div ref={ref} className="relative shrink-0">
-      <button
+      <button type="button"
         onClick={() => setOpen(!open)}
         className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all ${
           value !== 'all' 
@@ -498,7 +491,7 @@ function FilterDropdown({ categories, value, onChange }) {
           {categories.map((cat) => {
             const isActive = cat === value;
             return (
-              <button
+              <button type="button"
                 key={cat}
                 onClick={() => { onChange(cat); setOpen(false); }}
                 className={`w-full flex items-center justify-between gap-2 px-4 py-2.5 text-xs font-medium transition-colors text-left ${
@@ -607,7 +600,7 @@ function VideoModal({ video, onClose }) {
             <a href={video.url} target="_blank" rel="noreferrer" className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-[11px] font-bold transition-colors" title={`Buka di ${cfg.label}`}>
               <ExternalLink className="w-3.5 h-3.5" /> Buka di {cfg.label}
             </a>
-            <button onClick={onClose} className="p-2 bg-slate-700 hover:bg-red-500 text-slate-200 hover:text-white rounded-lg transition-colors" title="Tutup">
+            <button type="button" aria-label="Tutup" onClick={onClose} className="p-2 bg-slate-700 hover:bg-red-500 text-slate-200 hover:text-white rounded-lg transition-colors" title="Tutup">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -625,7 +618,7 @@ function VideoModal({ video, onClose }) {
               {video.source === 'youtube' && 'Video berjalan otomatis saat modal terbuka.'}
             </span>
           </div>
-          <button onClick={onClose} className="w-full sm:w-auto px-5 py-2 bg-[#7B61FF] hover:bg-[#684be3] text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-[#7B61FF]/30 shrink-0">
+          <button type="button" onClick={onClose} className="w-full sm:w-auto px-5 py-2 bg-[#7B61FF] hover:bg-[#684be3] text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-[#7B61FF]/30 shrink-0">
             Selesai Menonton
           </button>
         </div>
@@ -643,7 +636,7 @@ function AllCoursesView({ courses, onBack, onOpenCourse }) {
   const categories = ['all', ...new Set(courses.map(c => c.category))];
 
   const filtered = courses.filter(c => {
-    const matchSearch = c.title.toLowerCase().includes(search.toLowerCase());
+    const matchSearch = String(c.title ?? '').toLowerCase().includes(search.toLowerCase());
     const matchFilter = filter === 'all' || c.category === filter;
     return matchSearch && matchFilter;
   });
@@ -651,10 +644,8 @@ function AllCoursesView({ courses, onBack, onOpenCourse }) {
   return (
     <div className="w-full pb-10 animate-in fade-in slide-in-from-right-4 duration-300">
       <div className="mb-6">
-        <button onClick={onBack} className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#7B61FF] mb-4 transition-colors">
-          <ArrowLeft className="w-4 h-4" /> Kembali ke Dashboard
-        </button>
         <div className="flex items-center gap-2 mb-1">
+          <BackButton onClick={onBack} label="Kembali ke Dashboard" />
           <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center">
             <BookOpen className="w-5 h-5 text-[#7B61FF]" />
           </div>
@@ -685,7 +676,7 @@ function AllCoursesView({ courses, onBack, onOpenCourse }) {
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Filter aktif:</span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#7B61FF] text-white rounded-lg text-[10px] font-bold">
               {filter}
-              <button onClick={() => setFilter('all')} className="hover:bg-white/20 rounded-full p-0.5 transition-colors">
+              <button type="button" aria-label="Tutup" onClick={() => setFilter('all')} className="hover:bg-white/20 rounded-full p-0.5 transition-colors">
                 <X className="w-2.5 h-2.5" />
               </button>
             </span>
@@ -737,7 +728,7 @@ function AllCoursesView({ courses, onBack, onOpenCourse }) {
                   <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                     <div className={`h-full rounded-full ${course.progress === 100 ? 'bg-emerald-500' : 'bg-[#7B61FF]'}`} style={{ width: `${course.progress || 0}%` }}></div>
                   </div>
-                  <button className={`w-full mt-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                  <button type="button" className={`w-full mt-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     course.action === 'Continue' ? 'bg-[#7B61FF] text-white group-hover:bg-[#684be3] shadow-md shadow-[#7B61FF]/20' 
                     : course.action === 'Review' ? 'bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100' 
                     : 'bg-slate-50 text-slate-700 group-hover:bg-slate-100 border border-slate-200'
@@ -771,7 +762,7 @@ function AllVideosView({ videos, onBack, onPlay, activeVideo, closeVideo }) {
   const categories = ['all', ...new Set(videos.map(v => v.category))];
 
   const filtered = videos.filter(v => {
-    const matchSearch = v.title.toLowerCase().includes(search.toLowerCase());
+    const matchSearch = String(v.title ?? '').toLowerCase().includes(search.toLowerCase());
     const matchFilter = filter === 'all' || v.category === filter;
     return matchSearch && matchFilter;
   });
@@ -781,10 +772,8 @@ function AllVideosView({ videos, onBack, onPlay, activeVideo, closeVideo }) {
   return (
     <div className="w-full pb-10 animate-in fade-in slide-in-from-right-4 duration-300">
       <div className="mb-6">
-        <button onClick={onBack} className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#7B61FF] mb-4 transition-colors">
-          <ArrowLeft className="w-4 h-4" /> Kembali ke Dashboard
-        </button>
         <div className="flex items-center gap-2 mb-1">
+          <BackButton onClick={onBack} label="Kembali ke Dashboard" />
           <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center">
             <Video className="w-5 h-5 text-[#7B61FF]" />
           </div>
@@ -843,7 +832,7 @@ function AllVideosView({ videos, onBack, onPlay, activeVideo, closeVideo }) {
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Filter aktif:</span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#7B61FF] text-white rounded-lg text-[10px] font-bold">
               {filter}
-              <button onClick={() => setFilter('all')} className="hover:bg-white/20 rounded-full p-0.5 transition-colors">
+              <button type="button" aria-label="Tutup" onClick={() => setFilter('all')} className="hover:bg-white/20 rounded-full p-0.5 transition-colors">
                 <X className="w-2.5 h-2.5" />
               </button>
             </span>

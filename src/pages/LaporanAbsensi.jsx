@@ -1,30 +1,19 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  CalendarDays, 
-  Download, 
-  RefreshCw, 
-  Search, 
-  CheckCircle2, 
-  Clock, 
-  AlertCircle, 
-  XCircle,
-  Info,
-  Eye,
-  Filter,
-  ArrowLeft,
-  User,
-  Mail,
+import {
+  CalendarDays, Download, RefreshCw, Search, CheckCircle2, Clock, AlertCircle, XCircle, Info, Eye, Filter, Mail,
   BookOpen,
-  Calendar as CalendarIcon
 } from 'lucide-react';
 
 import { useApi } from '../lib/useApi';
 import ApiState from '../components/ApiState';
+import BackButton from '../components/BackButton';
+import { downloadCsv } from '../lib/csv';
+import { useToast } from '../components/Toast';
+import Halaman from '../components/Halaman';
 function LaporanAbsensiView({ apiData, reload }) {
   // State untuk filter
   const [searchQuery, setSearchQuery] = useState('');
   const [dateFilter, setDateFilter] = useState('');
-  const [typeFilter, setTypeFilter] = useState('Semua Jenis');
   const [courseFilter, setCourseFilter] = useState('Semua Kursus');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
 
@@ -32,6 +21,9 @@ function LaporanAbsensiView({ apiData, reload }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
   
+  const [toast, notify] = useToast();
+  const ekspor = (nama, baris) => { downloadCsv(nama, baris); notify('success', `${baris.length - 1} baris diunduh.`); };
+
   const handleRefresh = async () => {
     setIsRefreshing(true);
     await reload();
@@ -59,8 +51,8 @@ function LaporanAbsensiView({ apiData, reload }) {
   // LOGIKA FILTER OTOMATIS
   const filteredData = useMemo(() => {
     return dataAbsensi.filter((item) => {
-      const matchSearch = item.nama.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          item.email.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchSearch = String(item.nama ?? '').toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          String(item.email ?? '').toLowerCase().includes(searchQuery.toLowerCase());
       const matchCourse = courseFilter === 'Semua Kursus' || item.kursus === courseFilter;
       const wanted = statusFilter === 'Tidak Hadir' ? 'ALFA' : statusFilter.toUpperCase();
       const matchStatus = statusFilter === 'Semua Status' || item.status.toUpperCase() === wanted;
@@ -75,6 +67,7 @@ function LaporanAbsensiView({ apiData, reload }) {
 
   return (
     <div className="w-full pb-16 animate-in fade-in duration-500 font-sans space-y-6">
+      {toast}
       
       {/* ========================================================= */}
       {/* KONDISI 1: TAMPILAN DETAIL SISWA                          */}
@@ -83,14 +76,14 @@ function LaporanAbsensiView({ apiData, reload }) {
         <div className="space-y-6 animate-in slide-in-from-right-8 duration-500 fade-in">
           
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <button 
-              onClick={() => setSelectedStudent(null)}
-              className="flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-[#7B61FF] transition-colors bg-white px-4 py-2.5 rounded-xl shadow-sm border border-slate-100 hover:shadow-md"
-            >
-              <ArrowLeft className="w-4 h-4" /> Kembali ke Data Absensi
-            </button>
-            <button 
-              className="bg-emerald-50 hover:bg-emerald-500 text-emerald-600 hover:text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-2 border border-emerald-200 transform hover:-translate-y-0.5"
+            <div className="flex items-center gap-3 min-w-0">
+              <BackButton onClick={() => setSelectedStudent(null)} label="Kembali ke Data Absensi" />
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-800 leading-snug">Riwayat Absensi Siswa</h1>
+            </div>
+            <button type="button"
+              onClick={() => ekspor(`riwayat-absensi-${selectedStudent.nama}.csv`, [['Tanggal', 'Materi', 'Status'], ...selectedStudent.riwayat.map((r) => [r.tgl, r.materi, r.status])])}
+              disabled={!selectedStudent.riwayat.length}
+              className="disabled:opacity-50 disabled:pointer-events-none bg-emerald-50 hover:bg-emerald-500 text-emerald-600 hover:text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-2 border border-emerald-200 transform hover:-translate-y-0.5"
             >
               <Download className="w-4 h-4" /> Export Riwayat Siswa
             </button>
@@ -135,7 +128,7 @@ function LaporanAbsensiView({ apiData, reload }) {
                   <div className="relative w-32 h-32 flex shrink-0 items-center justify-center rounded-full bg-emerald-50 border-[8px] border-emerald-500">
                     <div className="text-center">
                       <span className="text-2xl font-bold text-slate-800">
-                        {Math.round((selectedStudent.statistik.hadir / selectedStudent.statistik.total) * 100)}%
+                        {selectedStudent.statistik.total ? `${Math.round((selectedStudent.statistik.hadir / selectedStudent.statistik.total) * 100)}%` : '–'}
                       </span>
                     </div>
                   </div>
@@ -168,28 +161,30 @@ function LaporanAbsensiView({ apiData, reload }) {
              <div className="p-6 border-b border-slate-100">
                 <h3 className="font-bold text-slate-800 text-base">Riwayat Pertemuan</h3>
              </div>
-             <div className="overflow-x-auto w-full">
-                <table className="w-full text-left border-collapse whitespace-nowrap">
-                  <thead>
-                    <tr className="bg-slate-50 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                      <th className="py-4 px-6 w-12 text-center">#</th>
-                      <th className="py-4 px-6">Tanggal</th>
-                      <th className="py-4 px-6">Materi / Topik Pembahasan</th>
-                      <th className="py-4 px-6">Status Kehadiran</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {selectedStudent.riwayat.map((row, index) => (
-                      <tr key={index} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="py-4 px-6 text-center text-xs font-medium text-slate-400">{index + 1}</td>
-                        <td className="py-4 px-6 text-sm font-bold text-slate-700">{row.tgl}</td>
-                        <td className="py-4 px-6 text-sm text-slate-600">{row.materi}</td>
-                        <td className="py-4 px-6">{renderStatusBadge(row.status)}</td>
+             <Halaman rows={selectedStudent.riwayat} awal={selectedStudent.id}>{(tampil, mulai) => (
+               <div className="overflow-x-auto w-full">
+                  <table className="w-full text-left border-collapse whitespace-nowrap">
+                    <thead>
+                      <tr className="bg-slate-50 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                        <th className="py-4 px-6 w-12 text-center">#</th>
+                        <th className="py-4 px-6">Tanggal</th>
+                        <th className="py-4 px-6">Materi / Topik Pembahasan</th>
+                        <th className="py-4 px-6">Status Kehadiran</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-             </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {tampil.map((row, index) => (
+                        <tr key={index} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="py-4 px-6 text-center text-xs font-medium text-slate-400">{mulai + index + 1}</td>
+                          <td className="py-4 px-6 text-sm font-bold text-slate-700">{row.tgl}</td>
+                          <td className="py-4 px-6 text-sm text-slate-600">{row.materi}</td>
+                          <td className="py-4 px-6">{renderStatusBadge(row.status)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+               </div>
+             )}</Halaman>
           </div>
         </div>
 
@@ -316,8 +311,8 @@ function LaporanAbsensiView({ apiData, reload }) {
                   />
                 </div>
                 
-                <button className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#00BCD4] text-white hover:bg-[#00a3b8] shadow-md shadow-[#00BCD4]/20 transition-transform transform hover:-translate-y-0.5">
-                  <Download className="w-4 h-4" /> Export Excel
+                <button type="button" disabled={!filteredData.length} onClick={() => ekspor('laporan-absensi.csv', [['Nama', 'Email', 'Kursus', 'Tanggal', 'Status'], ...filteredData.map((d) => [d.nama, d.email, d.kursus, d.tanggal, d.status])])} className="disabled:opacity-50 disabled:pointer-events-none w-full sm:w-auto flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#00BCD4] text-white hover:bg-[#00a3b8] shadow-md shadow-[#00BCD4]/20 transition-transform transform hover:-translate-y-0.5">
+                  <Download className="w-4 h-4" /> Export CSV
                 </button>
               </div>
             </div>
@@ -332,19 +327,6 @@ function LaporanAbsensiView({ apiData, reload }) {
                   onChange={(e) => setDateFilter(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#7B61FF]/30 transition-all"
                 />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Jenis Absensi</label>
-                <select 
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#7B61FF]/30 transition-all cursor-pointer appearance-none"
-                >
-                  <option>Semua Jenis</option>
-                  <option>Reguler</option>
-                  <option>Pengganti (Make up)</option>
-                </select>
               </div>
 
               <div className="space-y-1.5">
@@ -380,7 +362,7 @@ function LaporanAbsensiView({ apiData, reload }) {
           <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
             <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-white">
               <h2 className="text-base font-bold text-slate-800">Detail Data Absensi</h2>
-              <button 
+              <button type="button" aria-label="Refresh Data" 
                 onClick={handleRefresh}
                 className={`text-slate-400 hover:text-[#7B61FF] p-2 bg-slate-50 rounded-lg border border-slate-100 shadow-sm transition-all ${isRefreshing ? 'animate-spin text-[#7B61FF]' : ''}`}
                 title="Refresh Data"
@@ -389,80 +371,82 @@ function LaporanAbsensiView({ apiData, reload }) {
               </button>
             </div>
 
-            <div className="overflow-x-auto w-full">
-              <table className="w-full text-left border-collapse whitespace-nowrap">
-                <thead>
-                  <tr className="bg-white border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    <th className="py-4 px-6 w-12 text-center">#</th>
-                    <th className="py-4 px-6">Nama Siswa</th>
-                    <th className="py-4 px-6">Role & Kursus</th>
-                    <th className="py-4 px-6">Status</th>
-                    <th className="py-4 px-6">Tanggal</th>
-                    <th className="py-4 px-6 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredData.length > 0 ? (
-                    filteredData.map((row, index) => (
-                      <tr key={row.id} className="hover:bg-slate-50/70 transition-colors group">
+            <Halaman rows={filteredData} awal={filteredData}>{(tampil, mulai) => (
+              <div className="overflow-x-auto w-full">
+                <table className="w-full text-left border-collapse whitespace-nowrap">
+                  <thead>
+                    <tr className="bg-white border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                      <th className="py-4 px-6 w-12 text-center">#</th>
+                      <th className="py-4 px-6">Nama Siswa</th>
+                      <th className="py-4 px-6">Role & Kursus</th>
+                      <th className="py-4 px-6">Status</th>
+                      <th className="py-4 px-6">Tanggal</th>
+                      <th className="py-4 px-6 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredData.length > 0 ? (
+                      tampil.map((row, index) => (
+                        <tr key={row.id} className="hover:bg-slate-50/70 transition-colors group">
                         
-                        <td className="py-4 px-6 text-center text-xs font-medium text-slate-400">
-                          {index + 1}
-                        </td>
+                          <td className="py-4 px-6 text-center text-xs font-medium text-slate-400">
+                            {mulai + index + 1}
+                          </td>
                         
-                        <td className="py-4 px-6">
-                          <div className="flex items-center gap-3">
-                            <div className={`w-9 h-9 rounded-full ${row.color} text-white flex items-center justify-center text-xs font-bold shadow-sm shrink-0`}>
-                              {row.inisial}
+                          <td className="py-4 px-6">
+                            <div className="flex items-center gap-3">
+                              <div className={`w-9 h-9 rounded-full ${row.color} text-white flex items-center justify-center text-xs font-bold shadow-sm shrink-0`}>
+                                {row.inisial}
+                              </div>
+                              <div className="flex flex-col">
+                                <span className="text-sm font-bold text-slate-800">{row.nama}</span>
+                                <span className="text-xs text-slate-400">{row.email}</span>
+                              </div>
                             </div>
+                          </td>
+                        
+                          <td className="py-4 px-6 align-middle">
+                            <div className="flex flex-col gap-1 items-start">
+                              <span className="border border-slate-200 text-slate-500 bg-white px-2 py-0.5 rounded text-[9px] font-bold tracking-wider">
+                                {row.role}
+                              </span>
+                              <span className="text-sm font-medium text-slate-700">{row.kursus}</span>
+                            </div>
+                          </td>
+                        
+                          <td className="py-4 px-6 align-middle">
+                            {renderStatusBadge(row.status)}
+                          </td>
+                        
+                          <td className="py-4 px-6 align-middle">
                             <div className="flex flex-col">
-                              <span className="text-sm font-bold text-slate-800">{row.nama}</span>
-                              <span className="text-xs text-slate-400">{row.email}</span>
+                              <span className="text-sm font-bold text-slate-700">{row.tanggal}</span>
+                              <span className="text-[11px] text-slate-400">{row.hari}</span>
                             </div>
-                          </div>
-                        </td>
+                          </td>
                         
-                        <td className="py-4 px-6 align-middle">
-                          <div className="flex flex-col gap-1 items-start">
-                            <span className="border border-slate-200 text-slate-500 bg-white px-2 py-0.5 rounded text-[9px] font-bold tracking-wider">
-                              {row.role}
-                            </span>
-                            <span className="text-sm font-medium text-slate-700">{row.kursus}</span>
-                          </div>
-                        </td>
-                        
-                        <td className="py-4 px-6 align-middle">
-                          {renderStatusBadge(row.status)}
-                        </td>
-                        
-                        <td className="py-4 px-6 align-middle">
-                          <div className="flex flex-col">
-                            <span className="text-sm font-bold text-slate-700">{row.tanggal}</span>
-                            <span className="text-[11px] text-slate-400">{row.hari}</span>
-                          </div>
-                        </td>
-                        
-                        <td className="py-4 px-6 align-middle text-right">
-                          {/* Tombol Detail Memicu Transisi ke Halaman Detail */}
-                          <button 
-                            onClick={() => setSelectedStudent(row)}
-                            className="bg-white hover:bg-indigo-50 text-[#7B61FF] border border-indigo-100 px-4 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-sm transform group-hover:-translate-y-0.5"
-                          >
-                            <Eye className="w-3.5 h-3.5" /> Detail
-                          </button>
+                          <td className="py-4 px-6 align-middle text-right">
+                            {/* Tombol Detail Memicu Transisi ke Halaman Detail */}
+                            <button type="button" 
+                              onClick={() => setSelectedStudent(row)}
+                              className="bg-white hover:bg-indigo-50 text-[#7B61FF] border border-indigo-100 px-4 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-sm transform group-hover:-translate-y-0.5"
+                            >
+                              <Eye className="w-3.5 h-3.5" /> Detail
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="6" className="py-16 text-center text-slate-400 text-sm">
+                          Tidak ada data absensi yang sesuai dengan filter.
                         </td>
                       </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="6" className="py-16 text-center text-slate-400 text-sm">
-                        Tidak ada data absensi yang sesuai dengan filter.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}</Halaman>
           </div>
         </div>
       )}

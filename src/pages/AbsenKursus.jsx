@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  BookOpen, Calendar, Users, TrendingUp, CheckCircle2, AlertCircle,
-  Clock, Search, Filter, ChevronDown, ArrowLeft, ChevronRight, Eye, Info,
-  Download, FileSpreadsheet, Check, X, MessageSquare, Percent, BarChart3,
-  RefreshCw, Layers, MapPin, Edit3, Camera, CameraOff, Scan, UserCheck,
-  Sparkles, ShieldCheck, AlertTriangle, Loader2, Play, Square
+  BookOpen, Calendar, TrendingUp, CheckCircle2, AlertCircle, Clock, Search, ChevronDown, ChevronRight, Info,
+  FileSpreadsheet, Check, X, Percent, BarChart3, RefreshCw, Layers, MapPin, Edit3, Camera, CameraOff, Scan,
+  UserCheck, ShieldCheck, Loader2, Play, Square,
 } from 'lucide-react';
 
 import { api } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import ApiState from '../components/ApiState';
+import InfoTooltip from '../components/InfoTooltip';
+import BackButton from '../components/BackButton';
 
 function AbsenKursusView({ apiData, reload }) {
   const [manualStatus, setManualStatus] = useState('Izin');
@@ -37,7 +37,6 @@ function AbsenKursusView({ apiData, reload }) {
   const [selectedKursus, setSelectedKursus] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterTipe, setFilterTipe] = useState('semua');
-  const [infoTooltip, setInfoTooltip] = useState(null);
   const [chartAnimated, setChartAnimated] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -219,24 +218,6 @@ function AbsenKursusView({ apiData, reload }) {
   // ============================================================
   // KOMPONEN KECIL
   // ============================================================
-  const InfoTooltip = ({ id, text }) => (
-    <div className="relative inline-block">
-      <button
-        onMouseEnter={() => setInfoTooltip(id)}
-        onMouseLeave={() => setInfoTooltip(null)}
-        className="p-1 rounded-full text-slate-400 hover:text-[#6C63FF] hover:bg-slate-100 transition-colors"
-      >
-        <Info className="w-3.5 h-3.5" />
-      </button>
-      {infoTooltip === id && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 bg-slate-800 text-white text-[11px] rounded-lg p-2.5 shadow-xl z-[300] animate-in fade-in zoom-in duration-150 leading-snug">
-          {text}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 w-2 h-2 bg-slate-800 rotate-45"></div>
-        </div>
-      )}
-    </div>
-  );
-
   const Toast = () => {
     if (!toast) return null;
     return (
@@ -256,7 +237,7 @@ function AbsenKursusView({ apiData, reload }) {
   // ============================================================
   const ListView = () => {
     const filtered = kursusList.filter(k => {
-      const matchSearch = searchTerm === '' || k.judul.toLowerCase().includes(searchTerm.toLowerCase()) || k.kode.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchSearch = searchTerm === '' || String(k.judul ?? '').toLowerCase().includes(searchTerm.toLowerCase()) || String(k.kode ?? '').toLowerCase().includes(searchTerm.toLowerCase());
       const matchTipe = filterTipe === 'semua' || k.tipe === filterTipe;
       return matchSearch && matchTipe;
     });
@@ -288,7 +269,7 @@ function AbsenKursusView({ apiData, reload }) {
             return (
               <div key={i} className="group bg-white rounded-2xl p-5 border border-slate-100 hover:border-[#6C63FF]/30 hover:shadow-xl transition-all duration-300 relative">
                 <div className="absolute top-3 right-3">
-                  <InfoTooltip id={`stat-${i}`} text={stat.tooltip} />
+                  <InfoTooltip text={stat.tooltip} />
                 </div>
                 <div className={`w-12 h-12 rounded-xl ${stat.color} flex items-center justify-center mb-4 transition-transform group-hover:scale-110`}>
                   <Icon className="w-6 h-6" />
@@ -335,7 +316,7 @@ function AbsenKursusView({ apiData, reload }) {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {filtered.map((kursus) => {
             const isIntra = kursus.tipe === 'Intrakurikuler';
-            const progressDiabsen = Math.round((kursus.sudahDiabsen / kursus.totalPertemuan) * 100);
+            const progressDiabsen = kursus.totalPertemuan ? Math.round((kursus.sudahDiabsen / kursus.totalPertemuan) * 100) : 0;
             return (
               <div key={kursus.id} className="group bg-white rounded-3xl border border-slate-100 hover:border-[#6C63FF]/30 hover:shadow-2xl transition-all overflow-hidden flex flex-col">
                 <div className={`bg-gradient-to-br ${isIntra ? 'from-blue-500 to-blue-600' : 'from-[#6C63FF] to-[#8B83FF]'} p-5 relative overflow-hidden`}>
@@ -391,7 +372,7 @@ function AbsenKursusView({ apiData, reload }) {
                         style={{ width: chartAnimated ? `${progressDiabsen}%` : '0%' }}></div>
                     </div>
                   </div>
-                  <button
+                  <button type="button"
                     onClick={() => { setSelectedKursus(kursus); setViewMode('detail'); loadPertemuan(kursus.id); }}
                     className="w-full py-2.5 rounded-xl bg-[#6C63FF] hover:bg-[#5a52d5] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-[#6C63FF]/20 mt-auto"
                   >
@@ -422,18 +403,13 @@ function AbsenKursusView({ apiData, reload }) {
 
     return (
       <div className="space-y-5">
-        <button
-          onClick={() => setViewMode('list')}
-          className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#6C63FF] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" /> Kembali ke Daftar Kursus
-        </button>
 
         {/* Banner */}
         <div className="relative overflow-hidden bg-gradient-to-r from-[#6C63FF] to-[#8B83FF] rounded-3xl p-6 md:p-8 shadow-xl">
           <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-20 -mt-20"></div>
           <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
+              <BackButton onClick={() => setViewMode('list')} label="Kembali ke Daftar Kursus" className="mt-2" />
               <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
                 <Calendar className="w-7 h-7 text-white" />
               </div>
@@ -445,7 +421,7 @@ function AbsenKursusView({ apiData, reload }) {
                 <p className="text-white/70 text-xs mt-1">{selectedKursus.judul}</p>
               </div>
             </div>
-            <button
+            <button type="button"
               onClick={handleExportExcel}
               className="flex items-center gap-2 bg-white text-[#6C63FF] px-4 py-2.5 rounded-xl font-bold text-sm shadow-lg hover:bg-slate-50 transition-all"
             >
@@ -569,14 +545,14 @@ function AbsenKursusView({ apiData, reload }) {
                   )}
 
                   {isSudah ? (
-                    <button
+                    <button type="button"
                       onClick={() => setToast({ type: 'info', message: 'Anda sudah absen untuk pertemuan ini' })}
                       className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-2 transition-colors mt-auto"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" /> Sudah Diabsen
                     </button>
                   ) : (
-                    <button
+                    <button type="button"
                       onClick={() => handleBukaAbsen(p)}
                       className="w-full py-2.5 rounded-xl bg-[#6C63FF] hover:bg-[#5a52d5] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-[#6C63FF]/20 mt-auto"
                     >
@@ -595,7 +571,7 @@ function AbsenKursusView({ apiData, reload }) {
             <span className="font-bold text-slate-700">{pertemuanList.length}</span> pertemuan • Kehadiran Anda:{' '}
             <span className="font-bold text-emerald-600">{selectedKursus.rataKehadiran}%</span>
           </p>
-          <button
+          <button type="button"
             onClick={handleExportExcel}
             className="px-3 py-2 rounded-lg text-xs font-semibold text-white bg-[#6C63FF] hover:bg-[#5a52d5] flex items-center gap-1.5 transition-colors shadow-lg"
           >
@@ -637,7 +613,7 @@ function AbsenKursusView({ apiData, reload }) {
                   </p>
                 </div>
               </div>
-              <button onClick={handleTutupModal} className="p-2 rounded-lg hover:bg-white/20 text-white">
+              <button type="button" aria-label="Tutup" onClick={handleTutupModal} className="p-2 rounded-lg hover:bg-white/20 text-white">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -661,7 +637,7 @@ function AbsenKursusView({ apiData, reload }) {
 
             {/* Tabs: Manual / Scan Muka */}
             <div className="bg-slate-100 rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
-              <button
+              <button type="button"
                 onClick={() => { setAbsenTab('manual'); stopCamera(); setScanState('idle'); setScanProgress(0); }}
                 className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
                   absenTab === 'manual'
@@ -671,7 +647,7 @@ function AbsenKursusView({ apiData, reload }) {
               >
                 <Edit3 className="w-3.5 h-3.5" /> Absen Manual
               </button>
-              <button
+              <button type="button"
                 onClick={() => setAbsenTab('scan')}
                 className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
                   absenTab === 'scan'
@@ -733,7 +709,7 @@ function AbsenKursusView({ apiData, reload }) {
                     <p className="text-xs text-slate-500 leading-relaxed mb-4">
                       Posisikan wajah Anda di depan kamera. Foto dan lokasi Anda disimpan sebagai bukti kehadiran.
                     </p>
-                    <button
+                    <button type="button"
                       onClick={startCamera}
                       className="inline-flex items-center gap-2 bg-[#6C63FF] hover:bg-[#5a52d5] text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-[#6C63FF]/25 transition-all"
                     >
@@ -789,7 +765,7 @@ function AbsenKursusView({ apiData, reload }) {
                       Jangan bergerak, wajah sedang dipindai...
                     </p>
 
-                    <button
+                    <button type="button"
                       onClick={() => { stopCamera(); setScanState('idle'); setScanProgress(0); }}
                       className="w-full py-2 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 flex items-center justify-center gap-2 transition-colors"
                     >
@@ -835,7 +811,7 @@ function AbsenKursusView({ apiData, reload }) {
                     <p className="text-xs text-red-700 leading-relaxed mb-4">
                       Pastikan browser memiliki izin kamera dan tidak ada aplikasi lain yang sedang menggunakannya.
                     </p>
-                    <button
+                    <button type="button"
                       onClick={() => { setScanState('idle'); setScanProgress(0); }}
                       className="inline-flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition-colors"
                     >
@@ -849,13 +825,13 @@ function AbsenKursusView({ apiData, reload }) {
 
           {/* Footer */}
           <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50">
-            <button
+            <button type="button"
               onClick={handleTutupModal}
               className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
             >
               Batal
             </button>
-            <button
+            <button type="button"
               onClick={absenTab === 'manual' ? handleAbsenManual : handleAbsenScan}
               disabled={saving || (absenTab === 'scan' && scanState !== 'success')}
               className={`px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${
@@ -883,7 +859,7 @@ function AbsenKursusView({ apiData, reload }) {
       {viewMode === 'list' && ListView()}
       {viewMode === 'detail' && DetailView()}
       {AbsenModal()}
-      <Toast />
+      {Toast()}
     </>
   );
 }

@@ -4,7 +4,6 @@ import {
   Search, 
   Filter, 
   Eye, 
-  ArrowLeft, 
   Download, 
   Info,
   FileSpreadsheet,
@@ -16,6 +15,8 @@ import {
 import { useApi } from '../lib/useApi';
 import { downloadCsv } from '../lib/csv';
 import ApiState from '../components/ApiState';
+import BackButton from '../components/BackButton';
+import Halaman from '../components/Halaman';
 function LaporanNilaiView({ apiData, reload }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('Semua Status');
@@ -55,8 +56,8 @@ function LaporanNilaiView({ apiData, reload }) {
   };
 
   const filteredData = dataLaporanNilai.filter(item => {
-    const matchSearch = item.namaKelas.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                        item.mentor.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchSearch = String(item.namaKelas ?? '').toLowerCase().includes(searchQuery.toLowerCase()) || 
+                        String(item.mentor ?? '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchStatus = filterStatus === 'Semua Status' || item.status === filterStatus;
     return matchSearch && matchStatus;
   });
@@ -87,13 +88,11 @@ function LaporanNilaiView({ apiData, reload }) {
         <div className="space-y-6 animate-in slide-in-from-right-4 duration-500 fade-in">
           
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <button 
-              onClick={() => setSelectedKelas(null)}
-              className="flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-[#7B61FF] transition-colors bg-white px-4 py-2.5 rounded-xl shadow-sm border border-slate-100 hover:shadow-md"
-            >
-              <ArrowLeft className="w-4 h-4" /> Kembali ke Daftar Laporan
-            </button>
-            <button 
+            <div className="flex items-center gap-3 min-w-0">
+              <BackButton onClick={() => setSelectedKelas(null)} label="Kembali ke Daftar Laporan" />
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-800 leading-snug">Detail Laporan Nilai</h1>
+            </div>
+            <button type="button" 
               onClick={() => exportKelasPdf(selectedKelas)}
               className="bg-[#7B61FF] hover:bg-[#684be3] text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md shadow-[#7B61FF]/30 transition-all flex items-center gap-2 transform hover:-translate-y-0.5"
             >
@@ -192,7 +191,7 @@ function LaporanNilaiView({ apiData, reload }) {
                   </div>
                   <div className="flex flex-wrap gap-1 bg-slate-50 p-1.5 rounded-2xl border border-slate-100">
                     {['total', 'creativity', 'program', 'design'].map((filter) => (
-                      <button 
+                      <button type="button" 
                         key={filter}
                         onClick={() => setActiveChartFilter(filter)}
                         className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all duration-300 capitalize ${activeChartFilter === filter ? (filter === 'total' ? 'bg-slate-900 text-white shadow-sm' : filter === 'creativity' ? 'bg-[#7B61FF] text-white shadow-sm' : filter === 'program' ? 'bg-[#00BCD4] text-white shadow-sm' : 'bg-rose-500 text-white shadow-sm') : 'text-slate-500 hover:text-slate-800'}`}
@@ -351,7 +350,7 @@ function LaporanNilaiView({ apiData, reload }) {
                 <h3 className="font-bold text-slate-800 text-lg">Tabel Nilai Siswa per Pertemuan</h3>
                 <p className="text-xs text-slate-400 mt-0.5">Matriks detail penilaian kriteria per sesi pertemuan.</p>
               </div>
-              <button 
+              <button type="button" 
                 onClick={() => exportKelasDetail(selectedKelas)}
                 className="bg-emerald-50 hover:bg-emerald-500 text-emerald-600 hover:text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border border-emerald-200 transform hover:-translate-y-0.5"
               >
@@ -360,53 +359,55 @@ function LaporanNilaiView({ apiData, reload }) {
             </div>
             
             {/* Tabel Detail Dipertahankan Sesuai Aslinya */}
-            <div className="overflow-x-auto">
-              <table className="w-full text-center border-collapse text-xs">
-                <thead>
-                  <tr className="bg-[#7B61FF] text-white font-bold">
-                    <th className="py-3 px-2 border-r border-indigo-400" rowSpan="2">NO</th>
-                    <th className="py-3 px-4 border-r border-indigo-400 text-left" rowSpan="2">NAMA SISWA</th>
-                    <th className="py-3 px-4 border-r border-indigo-400" rowSpan="2">KELAS</th>
-                    <th className="py-2 px-2 border-b border-r border-indigo-400 bg-cyan-600" colSpan="4">PERTEMUAN 1<br/><span className="text-[9px] font-normal">01/08/2024</span></th>
-                    <th className="py-2 px-2 border-b border-r border-indigo-400 bg-cyan-700" colSpan="4">PERTEMUAN 2<br/><span className="text-[9px] font-normal">08/08/2024</span></th>
-                    <th className="py-2 px-2 border-b border-r border-indigo-400 bg-cyan-600" colSpan="4">PERTEMUAN 3<br/><span className="text-[9px] font-normal">15/08/2024</span></th>
-                    <th className="py-2 px-2 border-b border-r border-indigo-400 bg-cyan-700" colSpan="4">PERTEMUAN 4<br/><span className="text-[9px] font-normal">22/08/2024</span></th>
-                    <th className="py-2 px-2 border-b bg-cyan-600" colSpan="4">PERTEMUAN 5<br/><span className="text-[9px] font-normal">29/08/2024</span></th>
-                  </tr>
-                  <tr className="bg-cyan-500 text-white text-[10px]">
-                    {[...Array(5)].map((_, i) => (
-                      <React.Fragment key={i}>
-                        <th className="py-1.5 px-1 border-r border-cyan-400" title="Creativity">C</th>
-                        <th className="py-1.5 px-1 border-r border-cyan-400" title="Program">P</th>
-                        <th className="py-1.5 px-1 border-r border-cyan-400" title="Design">D</th>
-                        <th className={`py-1.5 px-1 ${i < 4 ? 'border-r border-cyan-400' : ''}`} title="Total">T</th>
-                      </React.Fragment>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                  {selectedKelas.tabelSiswa.map((row) => (
-                    <tr key={row.no} className="hover:bg-slate-50 transition-colors">
-                      <td className="py-3 px-2 border-r border-slate-100">{row.no}</td>
-                      <td className="py-3 px-4 border-r border-slate-100 text-left font-bold">{row.nama}</td>
-                      <td className="py-3 px-4 border-r border-slate-100">{row.kelas}</td>
-                      <td className="py-3 px-1 border-r border-slate-100">{row.p1.c}</td>
-                      <td className="py-3 px-1 border-r border-slate-100">{row.p1.p}</td>
-                      <td className="py-3 px-1 border-r border-slate-100">{row.p1.d}</td>
-                      <td className="py-3 px-1 border-r border-slate-200 font-bold bg-slate-50">{row.p1.t}</td>
-                      {[...Array(4)].map((_, idx) => (
-                        <React.Fragment key={idx}>
-                          <td className="py-3 px-1 border-r border-slate-100 text-slate-300">-</td>
-                          <td className="py-3 px-1 border-r border-slate-100 text-slate-300">-</td>
-                          <td className="py-3 px-1 border-r border-slate-100 text-slate-300">-</td>
-                          <td className="py-3 px-1 border-r border-slate-200 text-slate-300 bg-slate-50">-</td>
+            <Halaman rows={selectedKelas.tabelSiswa} awal={selectedKelas.id}>{(tampil) => (
+              <div className="overflow-x-auto">
+                <table className="w-full text-center border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-[#7B61FF] text-white font-bold">
+                      <th className="py-3 px-2 border-r border-indigo-400" rowSpan="2">NO</th>
+                      <th className="py-3 px-4 border-r border-indigo-400 text-left" rowSpan="2">NAMA SISWA</th>
+                      <th className="py-3 px-4 border-r border-indigo-400" rowSpan="2">KELAS</th>
+                      <th className="py-2 px-2 border-b border-r border-indigo-400 bg-cyan-600" colSpan="4">PERTEMUAN 1<br/><span className="text-[9px] font-normal">01/08/2024</span></th>
+                      <th className="py-2 px-2 border-b border-r border-indigo-400 bg-cyan-700" colSpan="4">PERTEMUAN 2<br/><span className="text-[9px] font-normal">08/08/2024</span></th>
+                      <th className="py-2 px-2 border-b border-r border-indigo-400 bg-cyan-600" colSpan="4">PERTEMUAN 3<br/><span className="text-[9px] font-normal">15/08/2024</span></th>
+                      <th className="py-2 px-2 border-b border-r border-indigo-400 bg-cyan-700" colSpan="4">PERTEMUAN 4<br/><span className="text-[9px] font-normal">22/08/2024</span></th>
+                      <th className="py-2 px-2 border-b bg-cyan-600" colSpan="4">PERTEMUAN 5<br/><span className="text-[9px] font-normal">29/08/2024</span></th>
+                    </tr>
+                    <tr className="bg-cyan-500 text-white text-[10px]">
+                      {[...Array(5)].map((_, i) => (
+                        <React.Fragment key={i}>
+                          <th className="py-1.5 px-1 border-r border-cyan-400" title="Creativity">C</th>
+                          <th className="py-1.5 px-1 border-r border-cyan-400" title="Program">P</th>
+                          <th className="py-1.5 px-1 border-r border-cyan-400" title="Design">D</th>
+                          <th className={`py-1.5 px-1 ${i < 4 ? 'border-r border-cyan-400' : ''}`} title="Total">T</th>
                         </React.Fragment>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                    {tampil.map((row) => (
+                      <tr key={row.no} className="hover:bg-slate-50 transition-colors">
+                        <td className="py-3 px-2 border-r border-slate-100">{row.no}</td>
+                        <td className="py-3 px-4 border-r border-slate-100 text-left font-bold">{row.nama}</td>
+                        <td className="py-3 px-4 border-r border-slate-100">{row.kelas}</td>
+                        <td className="py-3 px-1 border-r border-slate-100">{row.p1.c}</td>
+                        <td className="py-3 px-1 border-r border-slate-100">{row.p1.p}</td>
+                        <td className="py-3 px-1 border-r border-slate-100">{row.p1.d}</td>
+                        <td className="py-3 px-1 border-r border-slate-200 font-bold bg-slate-50">{row.p1.t}</td>
+                        {[...Array(4)].map((_, idx) => (
+                          <React.Fragment key={idx}>
+                            <td className="py-3 px-1 border-r border-slate-100 text-slate-300">-</td>
+                            <td className="py-3 px-1 border-r border-slate-100 text-slate-300">-</td>
+                            <td className="py-3 px-1 border-r border-slate-100 text-slate-300">-</td>
+                            <td className="py-3 px-1 border-r border-slate-200 text-slate-300 bg-slate-50">-</td>
+                          </React.Fragment>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}</Halaman>
           </div>
         </div>
       ) : (
@@ -432,7 +433,7 @@ function LaporanNilaiView({ apiData, reload }) {
               </div>
             </div>
 
-            <button 
+            <button type="button" 
               onClick={() => exportSemua(dataLaporanNilai)}
               className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-2 w-fit transform hover:-translate-y-0.5"
             >
@@ -471,83 +472,85 @@ function LaporanNilaiView({ apiData, reload }) {
 
           {/* MENGGUNAKAN TABLE STANDAR AGAR KOLOM PRESISI SEJAJAR */}
           <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
-            <div className="overflow-x-auto w-full">
-              <table className="w-full text-left border-collapse whitespace-nowrap min-w-[900px]">
-                <thead>
-                  <tr className="bg-slate-50/50 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    <th className="py-4 px-6 md:px-8">Nama Kelas</th>
-                    <th className="py-4 px-6 md:px-8">Mentor</th>
-                    <th className="py-4 px-6 md:px-8">Kategori & Program</th>
-                    <th className="py-4 px-6 md:px-8 text-center">Status</th>
-                    <th className="py-4 px-6 md:px-8">Periode</th>
-                    <th className="py-4 px-6 md:px-8 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredData.length > 0 ? (
-                    filteredData.map((item) => (
-                      <tr key={item.id} className="hover:bg-slate-50/80 transition-colors group">
-                        
-                        {/* Nama Kelas */}
-                        <td className="py-4 px-6 md:px-8 align-middle">
-                          <p className="font-bold text-sm text-slate-800">{item.namaKelas}</p>
-                          <p className="text-xs text-slate-400 mt-1">Rata-rata: <strong className="text-[#7B61FF]">{item.rataRata}</strong></p>
-                        </td>
-
-                        {/* Mentor */}
-                        <td className="py-4 px-6 md:px-8 align-middle">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-full bg-indigo-50 text-[#7B61FF] flex items-center justify-center text-xs font-bold shrink-0 shadow-sm">
-                              {item.mentor.charAt(7)}
-                            </div>
-                            <span className="text-sm font-medium text-slate-600">{item.mentor}</span>
-                          </div>
-                        </td>
-
-                        {/* Kategori & Program */}
-                        <td className="py-4 px-6 md:px-8 align-middle">
-                          <div className="flex flex-col items-start gap-1">
-                            <span className="bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-lg text-xs font-bold inline-block leading-none">
-                              {item.kategori}
-                            </span>
-                            <p className="text-xs text-slate-400 font-medium pl-1">{item.program}</p>
-                          </div>
-                        </td>
-
-                        {/* Status */}
-                        <td className="py-4 px-6 md:px-8 align-middle text-center">
-                          <span className="bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-md text-[10px] font-bold">
-                            {item.status}
-                          </span>
-                        </td>
-
-                        {/* Periode */}
-                        <td className="py-4 px-6 md:px-8 align-middle">
-                          <p className="text-xs font-medium text-slate-500">{item.periode}</p>
-                        </td>
-
-                        {/* Aksi */}
-                        <td className="py-4 px-6 md:px-8 align-middle text-right">
-                          <button 
-                            onClick={() => setSelectedKelas(item)}
-                            className="bg-[#00BCD4]/10 hover:bg-[#00BCD4] text-[#00BCD4] hover:text-white px-5 py-2.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap transform group-hover:scale-105"
-                          >
-                            <Eye className="w-4 h-4" /> Detail Nilai
-                          </button>
-                        </td>
-
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="6" className="py-20 text-center text-slate-400 text-sm">
-                        Tidak ada data laporan nilai ditemukan.
-                      </td>
+            <Halaman rows={filteredData} awal={`${searchQuery}|${filterStatus}`}>{(tampil) => (
+              <div className="overflow-x-auto w-full">
+                <table className="w-full text-left border-collapse whitespace-nowrap min-w-[900px]">
+                  <thead>
+                    <tr className="bg-slate-50/50 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                      <th className="py-4 px-6 md:px-8">Nama Kelas</th>
+                      <th className="py-4 px-6 md:px-8">Mentor</th>
+                      <th className="py-4 px-6 md:px-8">Kategori & Program</th>
+                      <th className="py-4 px-6 md:px-8 text-center">Status</th>
+                      <th className="py-4 px-6 md:px-8">Periode</th>
+                      <th className="py-4 px-6 md:px-8 text-right">Aksi</th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredData.length > 0 ? (
+                      tampil.map((item) => (
+                        <tr key={item.id} className="hover:bg-slate-50/80 transition-colors group">
+                        
+                          {/* Nama Kelas */}
+                          <td className="py-4 px-6 md:px-8 align-middle">
+                            <p className="font-bold text-sm text-slate-800">{item.namaKelas}</p>
+                            <p className="text-xs text-slate-400 mt-1">Rata-rata: <strong className="text-[#7B61FF]">{item.rataRata}</strong></p>
+                          </td>
+
+                          {/* Mentor */}
+                          <td className="py-4 px-6 md:px-8 align-middle">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-7 h-7 rounded-full bg-indigo-50 text-[#7B61FF] flex items-center justify-center text-xs font-bold shrink-0 shadow-sm">
+                                {item.mentor.charAt(7)}
+                              </div>
+                              <span className="text-sm font-medium text-slate-600">{item.mentor}</span>
+                            </div>
+                          </td>
+
+                          {/* Kategori & Program */}
+                          <td className="py-4 px-6 md:px-8 align-middle">
+                            <div className="flex flex-col items-start gap-1">
+                              <span className="bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-lg text-xs font-bold inline-block leading-none">
+                                {item.kategori}
+                              </span>
+                              <p className="text-xs text-slate-400 font-medium pl-1">{item.program}</p>
+                            </div>
+                          </td>
+
+                          {/* Status */}
+                          <td className="py-4 px-6 md:px-8 align-middle text-center">
+                            <span className="bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-md text-[10px] font-bold">
+                              {item.status}
+                            </span>
+                          </td>
+
+                          {/* Periode */}
+                          <td className="py-4 px-6 md:px-8 align-middle">
+                            <p className="text-xs font-medium text-slate-500">{item.periode}</p>
+                          </td>
+
+                          {/* Aksi */}
+                          <td className="py-4 px-6 md:px-8 align-middle text-right">
+                            <button type="button" 
+                              onClick={() => setSelectedKelas(item)}
+                              className="bg-[#00BCD4]/10 hover:bg-[#00BCD4] text-[#00BCD4] hover:text-white px-5 py-2.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap transform group-hover:scale-105"
+                            >
+                              <Eye className="w-4 h-4" /> Detail Nilai
+                            </button>
+                          </td>
+
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="6" className="py-20 text-center text-slate-400 text-sm">
+                          Tidak ada data laporan nilai ditemukan.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}</Halaman>
           </div>
         </div>
       )}

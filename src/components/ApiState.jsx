@@ -23,7 +23,7 @@ export default function ApiState({ loading, error, reload, empty = false, emptyT
         <p className="mt-4 font-bold text-slate-700">Gagal memuat data</p>
         <p className="text-sm text-slate-500 mt-1 max-w-md">{error.message}</p>
         {reload && (
-          <button onClick={reload} className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#6C63FF] text-white text-sm font-semibold hover:bg-[#5a52e0]">
+          <button type="button" onClick={reload} className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#6C63FF] text-white text-sm font-semibold hover:bg-[#5a52e0]">
             <RefreshCw className="w-4 h-4" /> Coba lagi
           </button>
         )}

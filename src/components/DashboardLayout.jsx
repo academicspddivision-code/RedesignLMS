@@ -1,33 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
-  LayoutDashboard,
-  UserCircle,
-  BookOpen,
-  FileText,
-  ClipboardList,
-  CheckSquare,
-  Award,
-  Search,
-  Bell,
-  ChevronDown,
-  ChevronRight,
-  ChevronLeft,
-  LogOut,
-  Menu,
-  X,
-  Sun,
-  Moon,
-  Users,
-  Folder,
-  Calendar,
-  UserCheck,
-  Database,
-  GraduationCap,
-  CalendarDays,
-  ClipboardCheck,
-  BarChart3,
-  FileBadge,
-  LifeBuoy
+  LayoutDashboard, UserCircle, BookOpen, FileText, ClipboardList, CheckSquare, Award, Search, ChevronRight,
+  ChevronLeft, LogOut, Menu, X, Sun, Moon, Users, Folder, Calendar, UserCheck, Database, GraduationCap,
+  CalendarDays, ClipboardCheck, BarChart3, FileBadge, LifeBuoy,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import TopbarSearch from './topbar/TopbarSearch';
@@ -79,7 +54,6 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
           subMenus: [
             { id: 'admin-kursus', label: 'Data Kursus' },
             { id: 'admin-projects', label: 'Data Projects' },
-            { id: 'admin-sertifikat', label: 'Data Sertifikat' },
           ],
         },
         {
@@ -101,6 +75,7 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
           id: 'grp-eraport', label: 'E-Raport', icon: FileBadge, hasSubmenu: true,
           subMenus: [{ id: 'admin-eraport', label: 'E-Raport' }],
         },
+        { id: 'admin-sertifikat', label: 'Sertifikat', icon: Award },
         {
           id: 'grp-helpdesk', label: 'Helpdesk Management', icon: LifeBuoy, hasSubmenu: true,
           subMenus: [{ id: 'admin-helpdesk', label: 'Helpdesk' }],
@@ -127,6 +102,7 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
         {
           id: 'kursus-sekolah', label: 'Kursus', icon: BookOpen, hasSubmenu: true,
           subMenus: [
+            { id: 'kursus-pic', label: 'Kursus & Pendaftaran' },
             { id: 'silabus', label: 'Silabus' }
           ]
         },
@@ -154,6 +130,7 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
         {
           id: 'laporan', label: 'Laporan', icon: Calendar, hasSubmenu: true,
           subMenus: [
+            { id: 'laporan-guru', label: 'Laporan Lengkap' },
             // Laporan Nilai khusus guru: rekap + ekspor per kelas (halaman Blade /rekap-nilai)
             { id: 'laporan-nilai-guru', label: 'Laporan Nilai' },
             { id: 'absensi-siswa', label: 'Absensi Siswa' },
@@ -275,7 +252,7 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
         fixed top-0 left-0 h-full ${isSidebarCollapsed ? 'w-20' : 'w-[270px]'} bg-white z-50
         flex flex-col border-r border-slate-100
         transition-all duration-300 ease-in-out
-        lg:translate-x-0 lg:static lg:z-auto
+        lg:translate-x-0 lg:sticky lg:h-screen lg:shrink-0 lg:z-auto
         ${isMobileSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}
       `}>
         {/* Sidebar Header */}
@@ -283,17 +260,18 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
           {!isSidebarCollapsed && (
             <div className="flex flex-col items-start overflow-hidden">
               <span className="text-[#6C63FF] font-extrabold text-xl tracking-tight">ruanganagata.id</span>
-              <span className="text-slate-400 text-[11px] font-medium tracking-wider mt-0.5">Official Website</span>
+              <span className="text-slate-400 text-[11px] font-medium tracking-wider mt-0.5">Learning Management System</span>
             </div>
           )}
-          <button
+          <button type="button" aria-label="Tutup"
             onClick={() => setIsMobileSidebarOpen(false)}
             className="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-400"
           >
             <X className="w-5 h-5 flex-shrink-0" />
           </button>
-          <button
+          <button type="button"
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            aria-label={isSidebarCollapsed ? 'Lebarkan menu' : 'Ciutkan menu'}
             className={`p-2 rounded-lg hover:bg-slate-100 text-slate-500 hidden lg:flex flex-shrink-0 items-center justify-center ${isSidebarCollapsed ? 'w-full mx-auto' : ''}`}
           >
             {isSidebarCollapsed ? <ChevronRight className="w-5 h-5 flex-shrink-0" /> : <ChevronLeft className="w-5 h-5 flex-shrink-0" />}
@@ -310,7 +288,7 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
 
             return (
               <div key={item.id}>
-                <button
+                <button type="button"
                   onClick={() => handleNavClick(item.id, item.hasSubmenu, item.href)}
                   title={isSidebarCollapsed ? item.label : undefined}
                   aria-expanded={item.hasSubmenu ? Boolean(isDropdownOpen) : undefined}
@@ -336,7 +314,7 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
                 {!isSidebarCollapsed && item.hasSubmenu && isDropdownOpen && (
                   <div className="ml-10 mt-1 space-y-1">
                     {item.subMenus.map((sub) => (
-                      <button
+                      <button type="button"
                         key={sub.id}
                         onClick={() => { onNavigate(sub.id); setIsMobileSidebarOpen(false); }}
                         className={`w-full text-left px-3 py-2 text-[13px] rounded-lg transition-colors ${
@@ -375,7 +353,7 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
               </div>
             </div>
           )}
-          <button
+          <button type="button"
             onClick={onLogout}
             className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-0' : 'space-x-3 px-4'} py-3 rounded-xl text-[14px] font-medium text-red-400 hover:bg-red-50 hover:text-red-500 transition-all`}
           >
@@ -391,7 +369,7 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
         {/* Top Header */}
         <header className="w-full bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between sticky top-0 z-30">
           <div className="flex items-center space-x-4 flex-1">
-            <button
+            <button aria-label="Buka menu" type="button"
               onClick={() => setIsMobileSidebarOpen(true)}
               className="lg:hidden p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors"
             >
@@ -406,14 +384,14 @@ export default function DashboardLayout({ activePage, onNavigate, onLogout, chil
             )}
           </div>
           <div className="flex items-center space-x-2 sm:space-x-3">
-            {hasTopbarApi && <button
+            {hasTopbarApi && <button type="button"
               onClick={() => setIsMobileSearchOpen((v) => !v)}
               className="sm:hidden p-2.5 rounded-xl hover:bg-slate-100 text-slate-400 transition-colors"
               aria-label="Cari"
             >
               <Search className="w-[18px] h-[18px]" />
             </button>}
-            <button
+            <button type="button"
               onClick={() => setIsDarkTopbar(!isDarkTopbar)}
               className="p-2.5 rounded-xl hover:bg-slate-100 text-slate-400 transition-colors hidden sm:flex items-center justify-center"
             >

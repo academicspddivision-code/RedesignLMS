@@ -33,6 +33,8 @@ export function setFocusTarget(target) {
   } catch {
     /* storage unavailable: navigation still works */
   }
+  // The target page may already be open: it then takes the target from this event
+  window.dispatchEvent(new Event('lms:focus'));
 }
 
 /** Return and clear the stored target if it matches one of the given types (and is fresh). */

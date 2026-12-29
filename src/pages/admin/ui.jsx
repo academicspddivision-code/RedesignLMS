@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { API_BASE, API_CREDENTIALS } from '../../lib/api';
+import { API_BASE, apiDownload } from '../../lib/api';
 import {
   X, ChevronLeft, ChevronRight, Search, Loader2, CheckCircle2, AlertTriangle, Inbox, Info,
 } from 'lucide-react';
+import BackButton from '../../components/BackButton';
 
 /*
  * Shared building blocks of the admin pages (purple-white design, #6C63FF).
@@ -18,15 +19,17 @@ export const th = 'px-4 py-2.5 text-left text-[11px] font-bold uppercase trackin
 export const td = 'px-4 py-3 text-sm text-slate-700 align-top';
 export const Dash = () => <span className="text-slate-300">—</span>;
 
-export function PageHeader({ icon: Icon, title, subtitle, children }) {
+/** onBack: square back button left of the title (detail pages). */
+export function PageHeader({ icon: Icon, title, subtitle, onBack, backLabel, children }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-[#6C63FF] to-[#8B83FF] flex items-center justify-center shadow-lg shadow-[#6C63FF]/20">
+        {onBack && <BackButton onClick={onBack} label={backLabel} />}
+        <div className="hidden sm:flex w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-[#6C63FF] to-[#8B83FF] items-center justify-center shadow-lg shadow-[#6C63FF]/20">
           <Icon className="w-6 h-6 text-white" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-slate-800 truncate">{title}</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-800 leading-snug break-words">{title}</h1>
           {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
         </div>
       </div>
@@ -69,9 +72,12 @@ export function StatusBadge({ value, label }) {
 
 export function SearchInput({ value, onChange, placeholder = 'Cari…', className = '' }) {
   return (
-    <div className={`relative ${className}`}>
-      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={`${inputCls} pl-10`} />
+    <div className={className}>
+      {/* Own box around icon + input: the outer one may be stretched by a taller neighbour */}
+      <div className="relative flex items-center">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+        <input type="search" aria-label={placeholder} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={`${inputCls} !pl-9`} />
+      </div>
     </div>
   );
 }
@@ -216,31 +222,8 @@ export function Field({ label, required, error, help, span = 1, children }) {
   );
 }
 
-/**
- * Download a file from an /api/v1 URL with the session cookie. JSON error bodies
- * (e.g. "Batch harus publish dulu") become a thrown Error with the server message.
- */
-export async function downloadFile(url, fallbackName = 'unduhan') {
-  const res = await fetch(url, { credentials: API_CREDENTIALS, headers: { Accept: 'application/json, */*' } });
-  const type = res.headers.get('content-type') || '';
-  if (!res.ok || type.includes('application/json')) {
-    let msg = `Unduhan gagal (${res.status}).`;
-    try { const j = await res.json(); if (j?.message) msg = j.message; } catch { /* not json */ }
-    throw new Error(msg);
-  }
-  const blob = await res.blob();
-  const cd = res.headers.get('content-disposition') || '';
-  const m = cd.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
-  const name = m ? decodeURIComponent(m[1] || m[2]) : fallbackName;
-  const href = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = href;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 2000);
-}
+/** Download a file from an API URL; a JSON error from the server becomes a thrown Error. */
+export const downloadFile = (url, fallbackName) => apiDownload(url, undefined, fallbackName);
 
 /** Build "/api/v1/..." + query string (skips empty values). */
 export function apiUrl(path, query = {}) {

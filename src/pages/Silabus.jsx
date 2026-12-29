@@ -1,22 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  Search, 
-  BookOpen, 
-  FileText, 
-  Eye, 
-  Calendar, 
-  GraduationCap,
-  Info,
-  X,
-  LayoutList,
-  AlertCircle,
-  Download,
-  CheckCircle2,
-  Lock
-} from 'lucide-react';
+import { Search, BookOpen, FileText, Calendar, GraduationCap, X, LayoutList, AlertCircle, Download, Lock } from 'lucide-react';
 
 import { useApi } from '../lib/useApi';
 import ApiState from '../components/ApiState';
+import Halaman from '../components/Halaman';
 function DaftarSilabusKursusView({ apiData, reload }) {
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -30,8 +17,8 @@ function DaftarSilabusKursusView({ apiData, reload }) {
   // Logika Filter Otomatis
   const filteredCourses = useMemo(() => {
     return coursesData.filter(item => 
-      item.namaKursus.toLowerCase().includes(searchQuery.toLowerCase()) || 
-      item.kategori.toLowerCase().includes(searchQuery.toLowerCase())
+      String(item.namaKursus ?? '').toLowerCase().includes(searchQuery.toLowerCase()) || 
+      String(item.kategori ?? '').toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [coursesData, searchQuery]);
 
@@ -54,7 +41,7 @@ function DaftarSilabusKursusView({ apiData, reload }) {
                   <p className="text-xs text-slate-500 mt-0.5">{selectedRPP.namaKursus} • {selectedRPP.jenjang}</p>
                 </div>
               </div>
-              <button onClick={() => setSelectedRPP(null)} className="p-2 hover:bg-slate-200 rounded-full transition-colors bg-white shadow-sm border border-slate-100">
+              <button type="button" aria-label="Tutup" onClick={() => setSelectedRPP(null)} className="p-2 hover:bg-slate-200 rounded-full transition-colors bg-white shadow-sm border border-slate-100">
                 <X className="w-5 h-5 text-slate-500" />
               </button>
             </div>
@@ -85,7 +72,7 @@ function DaftarSilabusKursusView({ apiData, reload }) {
               )}
             </div>
             <div className="p-6 border-t border-slate-100 bg-white shrink-0 flex justify-end gap-3">
-               <button onClick={() => setSelectedRPP(null)} className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-bold transition-colors">
+               <button type="button" onClick={() => setSelectedRPP(null)} className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-bold transition-colors">
                  Tutup
                </button>
                {selectedRPP.rpp.url && (
@@ -126,7 +113,7 @@ function DaftarSilabusKursusView({ apiData, reload }) {
                 <a href={selectedSilabus.silabus.url} target="_blank" rel="noreferrer" className="w-full bg-[#7B61FF] hover:bg-[#684be3] text-white py-3 rounded-xl text-sm font-bold transition-transform transform hover:-translate-y-0.5 shadow-md shadow-[#7B61FF]/30 flex items-center justify-center gap-2">
                   <Download className="w-4 h-4" /> Unduh Dokumen
                 </a>
-                <button onClick={() => setSelectedSilabus(null)} className="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 py-3 rounded-xl text-sm font-bold transition-colors">
+                <button type="button" onClick={() => setSelectedSilabus(null)} className="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 py-3 rounded-xl text-sm font-bold transition-colors">
                   Tutup
                 </button>
               </div>
@@ -170,82 +157,84 @@ function DaftarSilabusKursusView({ apiData, reload }) {
       </div>
 
       {/* List Layout (Pengganti Tabel Lama) */}
-      <div className="space-y-4">
-        {filteredCourses.length > 0 ? (
-          filteredCourses.map((course) => (
-            <div key={course.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col md:flex-row md:items-center justify-between gap-6 group">
+      <Halaman rows={filteredCourses} awal={searchQuery}>{(tampil) => (
+        <div className="space-y-4">
+          {filteredCourses.length > 0 ? (
+            tampil.map((course) => (
+              <div key={course.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col md:flex-row md:items-center justify-between gap-6 group">
               
-              {/* Kolom Info Kelas */}
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="px-2.5 py-1 bg-[#7B61FF]/10 text-[#7B61FF] text-[10px] font-bold uppercase rounded-md tracking-wider">
-                    {course.kategori}
-                  </span>
-                  <span className="px-2.5 py-1 bg-slate-100 text-slate-600 text-[10px] font-bold uppercase rounded-md tracking-wider flex items-center gap-1">
-                    <GraduationCap className="w-3 h-3" /> {course.jenjang}
-                  </span>
-                </div>
-                <h3 className="font-bold text-slate-800 text-lg group-hover:text-[#7B61FF] transition-colors">
-                  {course.namaKursus}
-                </h3>
-                <div className="flex items-center gap-2 text-xs text-slate-500 mt-2 font-medium">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  Periode: {course.periode}
-                </div>
-              </div>
-
-              {/* Kolom Aksi (Tombol Silabus & RPP) */}
-              <div className="flex flex-row flex-wrap sm:flex-nowrap items-center gap-3 md:w-auto w-full border-t md:border-t-0 pt-4 md:pt-0 border-slate-100">
-                
-                {/* Interaksi Tombol Silabus */}
-                {course.silabus.tersedia ? (
-                  <button 
-                    onClick={() => setSelectedSilabus(course)}
-                    className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-white border-2 border-[#7B61FF] text-[#7B61FF] hover:bg-[#7B61FF] hover:text-white rounded-xl text-sm font-bold transition-all shadow-sm"
-                  >
-                    <FileText className="w-4 h-4" /> Lihat Silabus
-                  </button>
-                ) : (
-                  <div className="relative group/tooltip flex-1 sm:flex-none">
-                    <button 
-                      disabled
-                      className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-50 border border-slate-200 text-slate-400 cursor-not-allowed rounded-xl text-sm font-bold"
-                    >
-                      <Lock className="w-4 h-4" /> Silabus Belum Tersedia
-                    </button>
-                    {/* Tooltip Info jika Silabus belum ada */}
-                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2.5 bg-slate-800 text-white text-[10px] rounded-lg opacity-0 pointer-events-none group-hover/tooltip:opacity-100 transition-opacity duration-200 text-center shadow-xl z-20">
-                      {course.silabus.pesan}
-                    </div>
+                {/* Kolom Info Kelas */}
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="px-2.5 py-1 bg-[#7B61FF]/10 text-[#7B61FF] text-[10px] font-bold uppercase rounded-md tracking-wider">
+                      {course.kategori}
+                    </span>
+                    <span className="px-2.5 py-1 bg-slate-100 text-slate-600 text-[10px] font-bold uppercase rounded-md tracking-wider flex items-center gap-1">
+                      <GraduationCap className="w-3 h-3" /> {course.jenjang}
+                    </span>
                   </div>
-                )}
+                  <h3 className="font-bold text-slate-800 text-lg group-hover:text-[#7B61FF] transition-colors">
+                    {course.namaKursus}
+                  </h3>
+                  <div className="flex items-center gap-2 text-xs text-slate-500 mt-2 font-medium">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    Periode: {course.periode}
+                  </div>
+                </div>
 
-                {/* Interaksi Tombol RPP */}
-                <button 
-                  onClick={() => setSelectedRPP(course)}
-                  className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm ${
-                    course.rpp.tersedia 
-                      ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/30' 
-                      : 'bg-slate-800 hover:bg-slate-700 text-white'
-                  }`}
-                >
-                  <LayoutList className="w-4 h-4" /> 
-                  {course.rpp.tersedia ? 'Lihat RPP' : 'Cek RPP'}
-                </button>
+                {/* Kolom Aksi (Tombol Silabus & RPP) */}
+                <div className="flex flex-row flex-wrap sm:flex-nowrap items-center gap-3 md:w-auto w-full border-t md:border-t-0 pt-4 md:pt-0 border-slate-100">
+                
+                  {/* Interaksi Tombol Silabus */}
+                  {course.silabus.tersedia ? (
+                    <button type="button" 
+                      onClick={() => setSelectedSilabus(course)}
+                      className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-white border-2 border-[#7B61FF] text-[#7B61FF] hover:bg-[#7B61FF] hover:text-white rounded-xl text-sm font-bold transition-all shadow-sm"
+                    >
+                      <FileText className="w-4 h-4" /> Lihat Silabus
+                    </button>
+                  ) : (
+                    <div className="relative group/tooltip flex-1 sm:flex-none">
+                      <button type="button" 
+                        disabled
+                        className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-50 border border-slate-200 text-slate-400 cursor-not-allowed rounded-xl text-sm font-bold"
+                      >
+                        <Lock className="w-4 h-4" /> Silabus Belum Tersedia
+                      </button>
+                      {/* Tooltip Info jika Silabus belum ada */}
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2.5 bg-slate-800 text-white text-[10px] rounded-lg opacity-0 pointer-events-none group-hover/tooltip:opacity-100 transition-opacity duration-200 text-center shadow-xl z-20">
+                        {course.silabus.pesan}
+                      </div>
+                    </div>
+                  )}
 
+                  {/* Interaksi Tombol RPP */}
+                  <button type="button" 
+                    onClick={() => setSelectedRPP(course)}
+                    className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm ${
+                      course.rpp.tersedia 
+                        ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/30' 
+                        : 'bg-slate-800 hover:bg-slate-700 text-white'
+                    }`}
+                  >
+                    <LayoutList className="w-4 h-4" /> 
+                    {course.rpp.tersedia ? 'Lihat RPP' : 'Cek RPP'}
+                  </button>
+
+                </div>
               </div>
+            ))
+          ) : (
+            <div className="bg-white rounded-3xl p-12 text-center border border-slate-100 shadow-sm flex flex-col items-center justify-center">
+              <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
+                <Search className="w-8 h-8 text-slate-300" />
+              </div>
+              <p className="font-bold text-slate-600 text-lg">Tidak ada kelas ditemukan.</p>
+              <p className="text-slate-400 text-sm mt-1">Coba gunakan kata kunci lain untuk mencari kelas.</p>
             </div>
-          ))
-        ) : (
-          <div className="bg-white rounded-3xl p-12 text-center border border-slate-100 shadow-sm flex flex-col items-center justify-center">
-            <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
-              <Search className="w-8 h-8 text-slate-300" />
-            </div>
-            <p className="font-bold text-slate-600 text-lg">Tidak ada kelas ditemukan.</p>
-            <p className="text-slate-400 text-sm mt-1">Coba gunakan kata kunci lain untuk mencari kelas.</p>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}</Halaman>
 
     </div>
   );

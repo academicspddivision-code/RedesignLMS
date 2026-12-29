@@ -1,18 +1,11 @@
 import React from 'react';
-import { 
-  Award, 
-  BookOpen, 
-  Clock, 
-  CheckCircle2, 
-  FileText, 
-  Download,
-  TrendingUp,
-  Star
-} from 'lucide-react';
+import { Award, BookOpen, Clock, FileText, Download, Star } from 'lucide-react';
 
 import { useApi } from '../lib/useApi';
 import ApiState from '../components/ApiState';
 import { avatarFor } from '../lib/avatar';
+import { API_ORIGIN } from '../lib/api';
+import Halaman from '../components/Halaman';
 
 const predikat = (v) => (v >= 90 ? 'Sangat Baik' : v >= 80 ? 'Baik' : v >= 70 ? 'Cukup' : v > 0 ? 'Perlu Bimbingan' : 'Belum Dinilai');
 
@@ -131,47 +124,50 @@ function ERaportView({ apiData, reload }) {
             <span className="text-xs bg-slate-100 text-slate-600 font-bold px-3 py-1 rounded-full">{raportHistory.length} Rapor Terbit</span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase">
-                  <th className="pb-3 pl-2">ID</th>
-                  <th className="pb-3">Program / Kursus</th>
-                  <th className="pb-3">Semester</th>
-                  <th className="pb-3">Sertifikasi</th>
-                  <th className="pb-3 pr-2 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="text-xs divide-y divide-slate-50">
-                {raportHistory.length === 0 && (
-                  <tr><td colSpan="5" className="py-10 text-center text-slate-400">Belum ada e-raport yang diterbitkan.</td></tr>
-                )}
-                {raportHistory.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3.5 pl-2 font-bold text-slate-600">{item.noRaport}</td>
-                    <td className="py-3.5 font-semibold text-slate-800">{item.course}</td>
-                    <td className="py-3.5 text-slate-500">{item.semester}</td>
-                    <td className="py-3.5">
-                      <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${item.certification !== '-' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
-                        {item.certification}
-                      </span>
-                    </td>
-                    <td className="py-3.5 pr-2 text-right">
-                      {/* Existing Blade route: peserta.eraport.download (StudentEraportController@download, owner-checked) */}
-                      {item.pdfAvailable === false ? (
-                        <span className="text-[10px] font-bold text-slate-400" title="File PDF belum dibuat oleh admin">PDF belum tersedia</span>
-                      ) : (
-                        <a href={item.downloadUrl} className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors inline-flex items-center gap-1 font-bold">
-                          <Download className="w-3.5 h-3.5" />
-                          <span>PDF</span>
-                        </a>
-                      )}
-                    </td>
+          <Halaman rows={raportHistory}>{(tampil) => (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase">
+                    <th className="pb-3 pl-2">ID</th>
+                    <th className="pb-3">Program / Kursus</th>
+                    <th className="pb-3">Semester</th>
+                    <th className="pb-3">Sertifikasi</th>
+                    <th className="pb-3 pr-2 text-right">Aksi</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="text-xs divide-y divide-slate-50">
+                  {raportHistory.length === 0 && (
+                    <tr><td colSpan="5" className="py-10 text-center text-slate-400">Belum ada e-raport yang diterbitkan.</td></tr>
+                  )}
+                  {tampil.map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3.5 pl-2 font-bold text-slate-600">{item.noRaport}</td>
+                      <td className="py-3.5 font-semibold text-slate-800">{item.course}</td>
+                      <td className="py-3.5 text-slate-500">{item.semester}</td>
+                      <td className="py-3.5">
+                        <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${item.certification !== '-' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
+                          {item.certification}
+                        </span>
+                      </td>
+                      <td className="py-3.5 pr-2 text-right">
+                        {/* Existing Blade route: peserta.eraport.download (StudentEraportController@download, owner-checked) */}
+                        {item.pdfAvailable === false ? (
+                          <span className="text-[10px] font-bold text-slate-400" title="File PDF belum dibuat oleh admin">PDF belum tersedia</span>
+                        ) : (
+                          <a href={item.downloadUrl} className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors inline-flex items-center gap-1 font-bold">
+                            <Download className="w-3.5 h-3.5" />
+                            <span>PDF</span>
+                          </a>
+                        )}
+                        {item.lampiranUrl && <a href={`${API_ORIGIN}${item.lampiranUrl}`} className="mt-1 block text-[10px] font-bold text-blue-600 hover:underline">Unduh lampiran</a>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}</Halaman>
         </div>
 
         {/* 2. ACHIEVEMENTS & STATISTIC SUMMARY (Kanan Bawah) */}
@@ -261,62 +257,64 @@ function RekapPerKursus({ list }) {
           <p className="text-xs text-slate-400 mt-1">Rekap nilai akan muncul setelah Anda terdaftar di kursus dan mentor memberi nilai.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[760px]">
-            <thead>
-              <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase">
-                <th className="pb-3 pl-2">Kursus</th>
-                <th className="pb-3 text-center">Kreativitas</th>
-                <th className="pb-3 text-center">Program</th>
-                <th className="pb-3 text-center">Desain</th>
-                <th className="pb-3 text-center">Rata-rata</th>
-                <th className="pb-3 text-center">Kehadiran</th>
-                <th className="pb-3 text-center">Tugas</th>
-                <th className="pb-3 pr-2 text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody className="text-xs divide-y divide-slate-50">
-              {list.map((k) => (
-                <tr key={k.courseId} className="hover:bg-slate-50/80 transition-colors">
-                  <td className="py-3.5 pl-2">
-                    <p className="font-semibold text-slate-800 line-clamp-1">{k.kursus}</p>
-                    <p className="text-[10px] text-slate-400">{k.kategori} · {k.mentor} · {k.dinilai}/{k.pertemuan} pertemuan dinilai</p>
-                  </td>
-                  <td className="py-3.5 text-center text-slate-600">{fmt(k.nilai.kreativitas)}</td>
-                  <td className="py-3.5 text-center text-slate-600">{fmt(k.nilai.program)}</td>
-                  <td className="py-3.5 text-center text-slate-600">{fmt(k.nilai.desain)}</td>
-                  <td className="py-3.5 text-center">
-                    {k.nilai.rataRata === null ? (
-                      <span className="text-[10px] font-bold text-slate-400">Belum dinilai</span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 font-bold text-slate-800">
-                        {k.nilai.rataRata}
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] ${PREDIKAT_STYLE[k.nilai.predikat] || ''}`}>{k.nilai.predikat}</span>
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3.5 text-center text-slate-600">
-                    {k.kehadiran.total ? `${k.kehadiran.persen}% (${k.kehadiran.hadir}/${k.kehadiran.total})` : '–'}
-                  </td>
-                  <td className="py-3.5 text-center text-slate-600">
-                    {k.tugas.total ? `${k.tugas.dikumpulkan}/${k.tugas.total}` : '–'}
-                    {k.tugas.rataNilai !== null && <span className="block text-[10px] text-slate-400">rata-rata {k.tugas.rataNilai}</span>}
-                  </td>
-                  <td className="py-3.5 pr-2 text-right space-y-1">
-                    {k.sertifikat && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-600"><Award className="w-3 h-3" /> Sertifikat</span>
-                    )}
-                    {k.raport ? (
-                      <a href={k.raport.downloadUrl} className="flex justify-end items-center gap-1 text-[10px] font-bold text-blue-600 hover:underline"><FileText className="w-3 h-3" /> Rapor</a>
-                    ) : (
-                      !k.sertifikat && <span className="text-[10px] text-slate-400">Berjalan</span>
-                    )}
-                  </td>
+        <Halaman rows={list}>{(tampil) => (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[760px]">
+              <thead>
+                <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase">
+                  <th className="pb-3 pl-2">Kursus</th>
+                  <th className="pb-3 text-center">Kreativitas</th>
+                  <th className="pb-3 text-center">Program</th>
+                  <th className="pb-3 text-center">Desain</th>
+                  <th className="pb-3 text-center">Rata-rata</th>
+                  <th className="pb-3 text-center">Kehadiran</th>
+                  <th className="pb-3 text-center">Tugas</th>
+                  <th className="pb-3 pr-2 text-right">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="text-xs divide-y divide-slate-50">
+                {tampil.map((k) => (
+                  <tr key={k.courseId} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-3.5 pl-2">
+                      <p className="font-semibold text-slate-800 line-clamp-1">{k.kursus}</p>
+                      <p className="text-[10px] text-slate-400">{k.kategori} · {k.mentor} · {k.dinilai}/{k.pertemuan} pertemuan dinilai</p>
+                    </td>
+                    <td className="py-3.5 text-center text-slate-600">{fmt(k.nilai.kreativitas)}</td>
+                    <td className="py-3.5 text-center text-slate-600">{fmt(k.nilai.program)}</td>
+                    <td className="py-3.5 text-center text-slate-600">{fmt(k.nilai.desain)}</td>
+                    <td className="py-3.5 text-center">
+                      {k.nilai.rataRata === null ? (
+                        <span className="text-[10px] font-bold text-slate-400">Belum dinilai</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 font-bold text-slate-800">
+                          {k.nilai.rataRata}
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] ${PREDIKAT_STYLE[k.nilai.predikat] || ''}`}>{k.nilai.predikat}</span>
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3.5 text-center text-slate-600">
+                      {k.kehadiran.total ? `${k.kehadiran.persen}% (${k.kehadiran.hadir}/${k.kehadiran.total})` : '–'}
+                    </td>
+                    <td className="py-3.5 text-center text-slate-600">
+                      {k.tugas.total ? `${k.tugas.dikumpulkan}/${k.tugas.total}` : '–'}
+                      {k.tugas.rataNilai !== null && <span className="block text-[10px] text-slate-400">rata-rata {k.tugas.rataNilai}</span>}
+                    </td>
+                    <td className="py-3.5 pr-2 text-right space-y-1">
+                      {k.sertifikat && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-600"><Award className="w-3 h-3" /> Sertifikat</span>
+                      )}
+                      {k.raport ? (
+                        <a href={k.raport.downloadUrl} className="flex justify-end items-center gap-1 text-[10px] font-bold text-blue-600 hover:underline"><FileText className="w-3 h-3" /> Rapor</a>
+                      ) : (
+                        !k.sertifikat && <span className="text-[10px] text-slate-400">Berjalan</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}</Halaman>
       )}
     </div>
   );

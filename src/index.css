@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Course gradients arrive from the API (MentorApiController::GRADIENTS), so Tailwind cannot find them in the source. */
+@source inline("from-blue-500 to-blue-600 from-purple-500 to-purple-600 from-orange-400 to-orange-500 from-emerald-500 to-emerald-600 from-slate-600 to-slate-700 from-pink-500 to-pink-600");
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', sans-serif;
@@ -45,4 +48,11 @@
   border-color: rgba(99, 102, 241, 0.3);
   transform: translateY(-2px);
   box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.15);
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
 }

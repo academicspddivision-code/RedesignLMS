@@ -46,6 +46,14 @@
       "destination": "https://ruang-anagata.onrender.com/email/:path*"
     },
     {
+      "source": "/dashboard/guru/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard/admin/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/dashboard/:path*",
       "destination": "https://ruang-anagata.onrender.com/dashboard/:path*"
     },

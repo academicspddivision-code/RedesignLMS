@@ -1,21 +1,11 @@
 import React, { useState } from 'react';
-import { 
-  FolderKanban, 
-  Upload, 
-  FileSpreadsheet, 
-  FileText, 
-  Download, 
-  Trash2, 
-  Eye, 
-  CheckCircle2, 
-  Info,
-  AlertCircle
-} from 'lucide-react';
+import { FolderKanban, Upload, FileSpreadsheet, FileText, Download, Trash2, CheckCircle2, Info, AlertCircle } from 'lucide-react';
 
 import { api } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import { useAuth } from '../context/AuthContext';
 import ApiState from '../components/ApiState';
+import Halaman from '../components/Halaman';
 function DokumenSekolahView({ apiData, reload }) {
   // Current session user (the page-load data in window.__LMS__ is stale after an SPA login).
   const { user } = useAuth();
@@ -40,11 +30,11 @@ function DokumenSekolahView({ apiData, reload }) {
     e.preventDefault();
     setErrorMessage('');
     if (!selectedJenis) {
-      alert('Silakan pilih jenis dokumen terlebih dahulu!');
+      setErrorMessage('Silakan pilih jenis dokumen terlebih dahulu!');
       return;
     }
     if (!selectedFile) {
-      alert('Silakan pilih file yang akan diunggah!');
+      setErrorMessage('Silakan pilih file yang akan diunggah!');
       return;
     }
 
@@ -209,64 +199,66 @@ function DokumenSekolahView({ apiData, reload }) {
         </div>
 
         {/* Tabel Data */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50/50 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                <th className="py-4 px-6">Jenis Dokumen</th>
-                <th className="py-4 px-6">Nama File</th>
-                <th className="py-4 px-6">Ukuran</th>
-                <th className="py-4 px-6">Tanggal Unggah</th>
-                <th className="py-4 px-6">Diunggah Oleh</th>
-                <th className="py-4 px-6 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {dokumenList.length > 0 ? (
-                dokumenList.map((doc) => (
-                  <tr key={doc.id} className="hover:bg-slate-50/80 transition-colors group">
-                    <td className="py-4 px-6 font-bold text-slate-800 flex items-center gap-2.5">
-                      <FileText className="w-4 h-4 text-[#7B61FF] shrink-0" />
-                      {doc.jenis}
-                    </td>
-                    <td className="py-4 px-6 text-blue-600 font-medium underline cursor-pointer truncate max-w-[200px]">
-                      <a href={doc.downloadUrl} target="_blank" rel="noreferrer">{doc.namaFile}</a>
-                    </td>
-                    <td className="py-4 px-6 text-slate-500 text-xs font-medium">{doc.ukuran}</td>
-                    <td className="py-4 px-6 text-slate-500 text-xs">{doc.tanggal}</td>
-                    <td className="py-4 px-6">
-                      <span className="bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg text-xs font-medium">
-                        {doc.oleh}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6 text-right space-x-2">
-                      <a
-                        href={doc.downloadUrl}
-                        className="p-2 bg-slate-100 hover:bg-[#7B61FF] hover:text-white text-slate-600 rounded-xl transition-colors inline-flex items-center justify-center"
-                        title="Unduh File"
-                      >
-                        <Download className="w-4 h-4" />
-                      </a>
-                      <button 
-                        onClick={() => handleDelete(doc.id, doc.jenis)}
-                        className="p-2 bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-500 rounded-xl transition-colors inline-flex items-center justify-center"
-                        title="Hapus Dokumen"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+        <Halaman rows={dokumenList}>{(tampil) => (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50/50 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <th className="py-4 px-6">Jenis Dokumen</th>
+                  <th className="py-4 px-6">Nama File</th>
+                  <th className="py-4 px-6">Ukuran</th>
+                  <th className="py-4 px-6">Tanggal Unggah</th>
+                  <th className="py-4 px-6">Diunggah Oleh</th>
+                  <th className="py-4 px-6 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {dokumenList.length > 0 ? (
+                  tampil.map((doc) => (
+                    <tr key={doc.id} className="hover:bg-slate-50/80 transition-colors group">
+                      <td className="py-4 px-6 font-bold text-slate-800 flex items-center gap-2.5">
+                        <FileText className="w-4 h-4 text-[#7B61FF] shrink-0" />
+                        {doc.jenis}
+                      </td>
+                      <td className="py-4 px-6 text-blue-600 font-medium underline cursor-pointer truncate max-w-[200px]">
+                        <a href={doc.downloadUrl} target="_blank" rel="noreferrer">{doc.namaFile}</a>
+                      </td>
+                      <td className="py-4 px-6 text-slate-500 text-xs font-medium">{doc.ukuran}</td>
+                      <td className="py-4 px-6 text-slate-500 text-xs">{doc.tanggal}</td>
+                      <td className="py-4 px-6">
+                        <span className="bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg text-xs font-medium">
+                          {doc.oleh}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6 text-right space-x-2">
+                        <a
+                          href={doc.downloadUrl}
+                          className="p-2 bg-slate-100 hover:bg-[#7B61FF] hover:text-white text-slate-600 rounded-xl transition-colors inline-flex items-center justify-center"
+                          title="Unduh File"
+                        >
+                          <Download className="w-4 h-4" />
+                        </a>
+                        <button type="button" aria-label="Hapus Dokumen" 
+                          onClick={() => handleDelete(doc.id, doc.jenis)}
+                          className="p-2 bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-500 rounded-xl transition-colors inline-flex items-center justify-center"
+                          title="Hapus Dokumen"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="6" className="py-16 text-center text-slate-400 text-sm">
+                      Belum ada dokumen yang diunggah.
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="6" className="py-16 text-center text-slate-400 text-sm">
-                    Belum ada dokumen yang diunggah.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}</Halaman>
       </div>
 
     </div>

@@ -1,15 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Users, 
-  Activity, 
-  Award, 
-  CalendarCheck, 
-  Clock, 
-  TrendingUp, 
-  UserCheck,
-  Info,
-  ChevronRight
-} from 'lucide-react';
+import { Users, Award, CalendarCheck, Clock, UserCheck, Info } from 'lucide-react';
 
 // IMPORT GAMBAR ASET ANDA DI SINI
 // Pastikan path foldernya sesuai. Jika gambar ada di folder src/assets/, gunakan path '../assets/...'
@@ -53,7 +43,7 @@ export default function DashboardSekolah({ onNavigate }) {
               Anda masuk sebagai, <strong className="text-white">Admin Sekolah{data.sekolah ? ` ${data.sekolah}` : ''}.</strong><br/>
               Anda bisa memantau peserta, nilai, absensi, dan catatan mentor untuk sekolah Anda.
             </p>
-            <button 
+            <button type="button" 
               onClick={() => window.open(`https://wa.me/6288222232698?text=${encodeURIComponent('Halo, saya PIC sekolah dan butuh bantuan terkait LMS.')}`, '_blank', 'noopener')}
               className="bg-white text-[#7B61FF] px-6 py-2.5 rounded-xl text-sm font-bold shadow-sm hover:bg-slate-50 transition-colors"
             >
@@ -285,14 +275,8 @@ export default function DashboardSekolah({ onNavigate }) {
             ))}
           </div>
           
-          <button 
-            onClick={() => {
-              if(onNavigate) {
-                onNavigate('daftar-peserta');
-              } else {
-                alert('Fungsi navigasi belum tersedia');
-              }
-            }}
+          <button type="button" 
+            onClick={() => onNavigate('daftar-peserta')}
             className="w-full mt-4 bg-[#7B61FF]/10 text-[#7B61FF] hover:bg-[#7B61FF] hover:text-white py-2.5 rounded-xl text-sm font-bold transition-colors"
           >
             Lihat Semua Peserta

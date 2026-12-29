@@ -2,24 +2,22 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, CheckCircle2, Loader2, CalendarDays, Clock } from 'lucide-react';
 import { useApi } from '../lib/useApi';
 import { takeFocusTarget } from '../lib/ui';
-import { 
-  Search, 
-  MonitorPlay, 
-  PenTool, 
-  Briefcase, 
-  Calendar,
-  ArrowLeft,
-  MapPin,
-  Share2,
-  Heart,
-  MessageCircle
-} from 'lucide-react';
+import { Search, MonitorPlay, Calendar, MapPin, Share2, Heart, MessageCircle } from 'lucide-react';
+import BackButton from '../components/BackButton';
+import { useToast } from '../components/Toast';
+import { salin } from '../components/Rahasia';
+import { useParamUrl } from '../lib/useParamUrl';
+
+const FAVORIT_KEY = 'lms.kursus.favorit';
+const bacaFavorit = () => { try { const v = JSON.parse(localStorage.getItem(FAVORIT_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } };
 
 export default function Kursus({ onNavigate }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('Semua');
   const [statusFilter, setStatusFilter] = useState('Semua');
-  const [selectedCourse, setSelectedCourse] = useState(null);
+  const [kursusId, setKursusId] = useParamUrl('kursus');
+  const [favorit, setFavorit] = useState(bacaFavorit);
+  const [toast, notify] = useToast();
   const [tab, setTab] = useState('kursus');
   const [highlightActivity, setHighlightActivity] = useState(null);
 
@@ -38,6 +36,24 @@ export default function Kursus({ onNavigate }) {
   const { data: coursesRaw, loading, error, reload } = useApi('/peserta/kursus');
   const kegiatan = useApi(tab === 'kegiatan' ? '/peserta/kegiatan' : null);
   const coursesData = coursesRaw || [];
+  const selectedCourse = coursesData.find((c) => String(c.id) === kursusId) || null;
+  const setSelectedCourse = (c) => setKursusId(c ? c.id : '');
+
+  const bagikan = async (course) => {
+    const url = `${window.location.origin}${window.location.pathname}?kursus=${course.id}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: course.title, url }); return; } catch (err) { if (err.name === 'AbortError') return; }
+    }
+    if (await salin(url)) notify('success', 'Link kursus disalin.');
+    else notify('error', 'Link tidak bisa disalin otomatis.');
+  };
+  const ubahFavorit = (course) => {
+    const ada = favorit.includes(course.id);
+    const baru = ada ? favorit.filter((id) => id !== course.id) : [...favorit, course.id];
+    try { localStorage.setItem(FAVORIT_KEY, JSON.stringify(baru)); } catch { notify('error', 'Browser menolak menyimpan favorit.'); return; }
+    setFavorit(baru);
+    notify('success', ada ? 'Dihapus dari favorit.' : 'Ditambahkan ke favorit. Kursus ini tampil lebih dulu di browser ini.');
+  };
   const categories = useMemo(() => [...new Set(coursesData.map((c) => c.category))], [coursesData]);
 
   // Opened from the topbar search: show that course / the Kegiatan tab.
@@ -62,11 +78,11 @@ export default function Kursus({ onNavigate }) {
       const matchCategory = activeCategory === 'Semua' || course.category === activeCategory;
       const matchStatus = statusFilter === 'Semua' || (statusFilter === 'Diikuti' ? course.enrolled : !course.enrolled);
       const term = searchQuery.toLowerCase();
-      const matchSearch = course.title.toLowerCase().includes(term) || (course.provider || '').toLowerCase().includes(term);
+      const matchSearch = String(course.title ?? '').toLowerCase().includes(term) || (course.provider || '').toLowerCase().includes(term);
       return matchCategory && matchStatus && matchSearch;
     })
-    // enrolled courses first
-    .sort((x, y) => Number(y.enrolled) - Number(x.enrolled));
+    // favourites first, then enrolled courses
+    .sort((x, y) => Number(favorit.includes(y.id)) - Number(favorit.includes(x.id)) || Number(y.enrolled) - Number(x.enrolled));
 
   const getStatusStyle = (status) => {
     switch (status) {
@@ -94,16 +110,9 @@ export default function Kursus({ onNavigate }) {
     
     return (
       <div className="w-full min-h-screen bg-white">
+        {toast}
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 font-sans">
           
-          {/* Tombol Kembali */}
-          <button 
-            onClick={() => setSelectedCourse(null)} 
-            className="flex items-center gap-2 text-slate-500 hover:text-slate-800 mb-8 transition-colors font-medium text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Kembali ke Daftar Kursus</span>
-          </button>
 
           {/* --- HEADER KURSUS (GRID ATAS) --- */}
           <div className="flex flex-col lg:flex-row gap-10 mb-10">
@@ -118,7 +127,10 @@ export default function Kursus({ onNavigate }) {
               <p className="text-sm font-medium text-slate-500 mb-1">{data.startTime}</p>
               <p className="text-xs font-bold text-orange-500 mb-4">{data.countdown}</p>
               
-              <h1 className="text-3xl lg:text-4xl font-bold text-slate-800 leading-tight mb-4">{selectedCourse.title}</h1>
+              <div className="flex items-start gap-3 mb-4">
+                <BackButton onClick={() => setKursusId('')} label="Kembali ke daftar kursus" className="mt-0.5" />
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-800 leading-tight min-w-0 break-words">{selectedCourse.title}</h1>
+              </div>
               
               <div className="flex items-start gap-2 text-slate-600 text-sm mb-4">
                 <MapPin className="w-5 h-5 flex-shrink-0 mt-0.5 text-slate-400" />
@@ -133,18 +145,18 @@ export default function Kursus({ onNavigate }) {
 
               {/* Aksi */}
               <div className="flex items-center gap-4 mb-4">
-                <button className="flex items-center gap-2 text-slate-600 hover:text-blue-600 text-sm font-medium transition-colors">
+                <button type="button" onClick={() => bagikan(selectedCourse)} className="flex items-center gap-2 text-slate-600 hover:text-blue-600 text-sm font-medium transition-colors">
                   <Share2 className="w-4 h-4" /> Bagikan
                 </button>
-                <button className="flex items-center gap-2 text-slate-600 hover:text-red-500 text-sm font-medium transition-colors">
-                  <Heart className="w-4 h-4" /> Favorit
+                <button type="button" aria-pressed={favorit.includes(selectedCourse.id)} onClick={() => ubahFavorit(selectedCourse)} className={`flex items-center gap-2 hover:text-red-500 text-sm font-medium transition-colors ${favorit.includes(selectedCourse.id) ? 'text-red-500' : 'text-slate-600'}`}>
+                  <Heart className={`w-4 h-4 ${favorit.includes(selectedCourse.id) ? 'fill-current' : ''}`} /> Favorit
                 </button>
               </div>
               
               {selectedCourse.enrolled ? (
                 <>
-                  <button
-                    onClick={() => onNavigate?.('materi-tugas')}
+                  <button type="button"
+                    onClick={() => { sessionStorage.setItem('lms.materi.courseId', String(selectedCourse.id)); onNavigate?.('materi-tugas'); }}
                     className="w-full bg-[#7B61FF] hover:bg-[#684be3] text-white font-bold py-3.5 rounded-lg shadow-md hover:shadow-lg transition-all text-base flex justify-center items-center gap-2 mb-3"
                   >
                     <BookOpen className="w-5 h-5" />
@@ -157,7 +169,7 @@ export default function Kursus({ onNavigate }) {
               ) : (
                 <>
                   {/* TOMBOL DAFTAR VIA WA */}
-                  <button
+                  <button type="button"
                     onClick={() => handleDaftarWA(selectedCourse.title)}
                     className="w-full bg-[#1A73E8] hover:bg-[#1557B0] text-white font-bold py-3.5 rounded-lg shadow-md hover:shadow-lg transition-all text-base flex justify-center items-center gap-2 mb-3"
                   >
@@ -265,7 +277,7 @@ export default function Kursus({ onNavigate }) {
           {/* Tabs: Kursus / Kegiatan */}
           <div className="inline-flex bg-slate-100 rounded-full p-1 mb-6">
             {[['kursus', 'Kursus'], ['kegiatan', 'Kegiatan Saya']].map(([key, label]) => (
-              <button
+              <button type="button"
                 key={key}
                 onClick={() => setTab(key)}
                 className={`px-5 py-2 rounded-full text-sm font-bold transition-all ${tab === key ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
@@ -280,7 +292,7 @@ export default function Kursus({ onNavigate }) {
               {/* Status */}
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {['Semua', 'Diikuti', 'Tersedia'].map((s) => (
-                  <button
+                  <button type="button"
                     key={s}
                     onClick={() => setStatusFilter(s)}
                     className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${statusFilter === s ? 'bg-[#7B61FF] text-white border-[#7B61FF]' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}`}
@@ -292,7 +304,7 @@ export default function Kursus({ onNavigate }) {
               {/* Filter Kategori Chips (from the data) */}
               <div className="flex flex-wrap items-center justify-center gap-3">
                 {['Semua', ...categories].map((cat) => (
-                  <button
+                  <button type="button"
                     key={cat}
                     onClick={() => setActiveCategory(cat)}
                     className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold transition-all border ${activeCategory === cat ? 'bg-slate-800 text-white border-slate-800 shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
@@ -315,7 +327,7 @@ export default function Kursus({ onNavigate }) {
         ) : error && !coursesRaw ? (
           <div className="max-w-xl mx-auto p-5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between gap-3">
             <span>Gagal memuat kursus: {error.message}</span>
-            <button onClick={reload} className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-bold">Coba lagi</button>
+            <button type="button" onClick={reload} className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-bold">Coba lagi</button>
           </div>
         ) : filteredCourses.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -364,7 +376,7 @@ export default function Kursus({ onNavigate }) {
                       <span>{course.language}</span>
                     </div>
                     
-                    <button 
+                    <button type="button" 
                       onClick={() => setSelectedCourse(course)}
                       className="w-full py-3 text-sm font-bold rounded-xl transition-colors border border-[#7B61FF] text-[#7B61FF] hover:bg-[#7B61FF] hover:text-white"
                     >
@@ -413,7 +425,7 @@ function KegiatanList({ state, highlight }) {
     return (
       <div className="max-w-xl mx-auto p-5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between gap-3">
         <span>Gagal memuat kegiatan: {error.message}</span>
-        <button onClick={reload} className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-bold">Coba lagi</button>
+        <button type="button" onClick={reload} className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-bold">Coba lagi</button>
       </div>
     );
   }

@@ -6,6 +6,7 @@ import {
   PageHeader, Card, Spinner, ErrorBox, Field, inputCls, btnPrimary, btnGhost, th, td, Stat, Note, Pager, EmptyRow,
   Badge, useToast, Toasts, downloadFile, apiUrl,
 } from './ui';
+import Halaman from '../../components/Halaman';
 
 /*
  * Admin: Infografis (same numbers as the classic InfografisController).
@@ -106,14 +107,16 @@ function Tren({ tren }) {
         <button type="button" className={btnGhost} onClick={() => setTabel((v) => !v)}>{tabel ? <><BarChart3 className="w-4 h-4" />Grafik</> : <><Table2 className="w-4 h-4" />Tabel</>}</button>
       </div>
       {tabel ? (
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-100">
-            <thead className="bg-slate-50"><tr><th className={th}>Pertemuan / tanggal</th><th className={`${th} text-right`}>Rata-rata nilai</th>{ATT.map((a) => <th key={a.key} className={`${th} text-right`}>{a.label}</th>)}</tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {tren.map((r, i) => <tr key={i}><td className={td}>{r.x}</td><td className={`${td} text-right tabular-nums`}>{fmt(r.avg_score)}</td>{ATT.map((a) => <td key={a.key} className={`${td} text-right tabular-nums`}>{fmt(r[a.key])}</td>)}</tr>)}
-            </tbody>
-          </table>
-        </div>
+        <Halaman rows={tren}>{(tampil) => (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-100">
+              <thead className="bg-slate-50"><tr><th className={th}>Pertemuan / tanggal</th><th className={`${th} text-right`}>Rata-rata nilai</th>{ATT.map((a) => <th key={a.key} className={`${th} text-right`}>{a.label}</th>)}</tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {tampil.map((r, i) => <tr key={i}><td className={td}>{r.x}</td><td className={`${td} text-right tabular-nums`}>{fmt(r.avg_score)}</td>{ATT.map((a) => <td key={a.key} className={`${td} text-right tabular-nums`}>{fmt(r[a.key])}</td>)}</tr>)}
+              </tbody>
+            </table>
+          </div>
+        )}</Halaman>
       ) : (
         <div className="grid lg:grid-cols-2 gap-6">
           <div><p className="text-xs font-semibold text-slate-500 mb-1">Rata-rata nilai (0–100)</p><Kolom rows={tren} value="avg_score" max={100} color="#6C63FF" /></div>
@@ -238,16 +241,18 @@ export default function Infografis() {
           {data.ringkasanKursus.length > 0 && (
             <Card className="overflow-hidden">
               <h3 className="font-bold text-slate-800 p-5 pb-3">Ringkasan per kursus</h3>
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-100">
-                  <thead className="bg-slate-50"><tr><th className={th}>Kursus</th><th className={`${th} text-right`}>Pertemuan</th><th className={th}>Periode</th><th className={`${th} text-right`}>Rata-rata nilai</th><th className={`${th} text-right`}>Kehadiran</th></tr></thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.ringkasanKursus.map((r, i) => (
-                      <tr key={i}><td className={`${td} font-semibold text-slate-800`}>{r.nama_kelas}</td><td className={`${td} text-right tabular-nums`}>{r.jumlah_pertemuan}</td><td className={`${td} text-xs text-slate-500 whitespace-nowrap`}>{r.tgl_mulai} – {r.tgl_akhir}</td><td className={`${td} text-right tabular-nums`}>{fmt(r.avg_score)}</td><td className={`${td} text-right tabular-nums`}>{fmt(r.pct_hadir)}%</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Halaman rows={data.ringkasanKursus} awal={data.ringkasanKursus}>{(tampil) => (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-slate-100">
+                    <thead className="bg-slate-50"><tr><th className={th}>Kursus</th><th className={`${th} text-right`}>Pertemuan</th><th className={th}>Periode</th><th className={`${th} text-right`}>Rata-rata nilai</th><th className={`${th} text-right`}>Kehadiran</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {tampil.map((r, i) => (
+                        <tr key={i}><td className={`${td} font-semibold text-slate-800`}>{r.nama_kelas}</td><td className={`${td} text-right tabular-nums`}>{r.jumlah_pertemuan}</td><td className={`${td} text-xs text-slate-500 whitespace-nowrap`}>{r.tgl_mulai} – {r.tgl_akhir}</td><td className={`${td} text-right tabular-nums`}>{fmt(r.avg_score)}</td><td className={`${td} text-right tabular-nums`}>{fmt(r.pct_hadir)}%</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}</Halaman>
             </Card>
           )}
 

@@ -1,14 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  FileBadge, Plus, ArrowLeft, ShieldCheck, Send, RotateCcw, FileArchive, FileDown, Loader2, ChevronRight,
+  FileBadge, Plus, ShieldCheck, Send, RotateCcw, FileArchive, FileDown, Loader2, ChevronRight, Download, Eye, Pencil, Upload, Paperclip,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useApi } from '../../lib/useApi';
+import EntriRaporModal from '../../components/admin/EntriRaporModal';
+import ImporRaporModal from '../../components/admin/ImporRaporModal';
+import PdfModal from '../../components/PdfModal';
 import AdminResourcePage from './AdminResourcePage';
 import { RESOURCE_CONFIGS } from './resources';
 import {
   PageHeader, Card, Spinner, ErrorBox, Pager, EmptyRow, SearchInput, useDebounced, Field, Modal, ConfirmDialog,
-  inputCls, btnPrimary, btnGhost, th, td, Badge, StatusBadge, Stat, Note, useToast, Toasts, downloadFile,
+  inputCls, btnPrimary, btnGhost, iconBtn, th, td, Badge, StatusBadge, Stat, Note, useToast, Toasts, downloadFile,
 } from './ui';
 
 /*
@@ -68,10 +71,11 @@ function BatchDetail({ id, onBack, toast }) {
   const { data, loading, error, reload } = useApi(`/admin/eraport/batch/${id}`, { page });
   const [confirm, setConfirm] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [modal, setModal] = useState(null); // 'impor' | { isi: row } | { pdf: row }
 
-  const aksi = (a) => async () => {
+  const aksi = (a, body) => async () => {
     try {
-      const r = await api.post(`/admin/eraport/batch/${id}/${a}`);
+      const r = await api.post(`/admin/eraport/batch/${id}/${a}`, body);
       toast.ok(r.hasil ? `${r.message} Status: ${STATUS[r.hasil.status] || r.hasil.status}${r.hasil.kurang ? `, ${r.hasil.kurang} peserta masih kurang data` : ''}.` : r.message);
       setConfirm(null);
       reload();
@@ -90,10 +94,11 @@ function BatchDetail({ id, onBack, toast }) {
 
   return (
     <div className="space-y-5 pb-10">
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#6C63FF]"><ArrowLeft className="w-4 h-4" />Kembali ke daftar batch</button>
-      <PageHeader icon={FileBadge} title={b.kursus || `Batch #${b.id}`} subtitle={`${b.semester || '—'} · Template: ${b.template || '—'}${b.terbit ? ` · Terbit ${b.terbit}` : ''}`}>
+      <PageHeader icon={FileBadge} title={b.kursus || `Batch #${b.id}`} subtitle={`${b.semester || '—'} · Template: ${b.template || '—'}${b.terbit ? ` · Terbit ${b.terbit}` : ''}`} onBack={onBack} backLabel="Kembali ke daftar batch">
+        {!terbit && <button type="button" className={btnGhost} onClick={() => setModal('impor')}><Upload className="w-4 h-4" />Impor</button>}
+        <button type="button" className={btnGhost} disabled={busy} onClick={() => unduh(`/admin/eraport/batch/${id}/export`, `rapor-batch-${b.id}.csv`)}><Download className="w-4 h-4" />Ekspor CSV</button>
         {!terbit && <button type="button" className={btnGhost} onClick={() => setConfirm({ title: 'Validasi & sinkronkan?', message: 'Data nilai, absensi, dan catatan mentor akan disalin ulang ke entri e-raport batch ini.', run: aksi('validasi') })}><ShieldCheck className="w-4 h-4" />Validasi</button>}
-        {!terbit && <button type="button" className={btnPrimary} onClick={() => setConfirm({ title: 'Terbitkan e-raport?', message: 'Entri dikunci dan PDF rapor dibuat untuk setiap peserta. Pastikan nilai & absensi sudah lengkap.', run: aksi('publish') })}><Send className="w-4 h-4" />Terbitkan</button>}
+        {!terbit && <button type="button" className={btnPrimary} onClick={() => setConfirm({ title: 'Terbitkan e-raport?', message: r.absensiKosong > 0 ? `Absensi ${r.absensiKosong} peserta belum lengkap. Rapor tetap bisa diterbitkan dengan data yang ada. Lanjutkan?` : 'Entri dikunci dan PDF rapor dibuat untuk setiap peserta.', run: aksi('publish', { abaikan_absensi: r.absensiKosong > 0 }) })} disabled={r.nilaiKosong > 0}><Send className="w-4 h-4" />Terbitkan</button>}
         {terbit && <button type="button" className={btnGhost} onClick={() => setConfirm({ title: 'Buka kembali batch?', message: 'Rapor yang sudah terbit akan ditarik dan entri dibuka lagi untuk revisi.', danger: true, run: aksi('reopen') })}><RotateCcw className="w-4 h-4" />Buka kembali</button>}
         {data.zipUrl && <button type="button" className={btnPrimary} disabled={busy} onClick={() => unduh(data.zipUrl, `eraport-batch-${b.id}.zip`)}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileArchive className="w-4 h-4" />}Unduh ZIP</button>}
       </PageHeader>
@@ -106,7 +111,7 @@ function BatchDetail({ id, onBack, toast }) {
         <Stat label="Absensi belum lengkap" value={r.absensiKosong} tone={r.absensiKosong ? 'red' : 'green'} />
       </div>
       {!terbit && (r.nilaiKosong > 0 || r.absensiKosong > 0) && (
-        <Note tone="amber">Batch belum bisa diterbitkan selama masih ada nilai atau absensi yang kosong.{r.nilaiKosongNama.length > 0 && <> Nilai kosong: {r.nilaiKosongNama.slice(0, 10).join(', ')}{r.nilaiKosongNama.length > 10 ? ', …' : ''}.</>}</Note>
+        <Note tone="amber">{r.nilaiKosong > 0 ? 'Batch belum bisa diterbitkan selama masih ada nilai yang kosong. Isi lewat tombol Isi rapor, Impor, atau Rekap Nilai lalu Validasi.' : 'Absensi sebagian peserta belum lengkap. Batch bisa diterbitkan setelah Anda konfirmasi.'}{r.nilaiKosongNama.length > 0 && <> Nilai kosong: {r.nilaiKosongNama.slice(0, 10).join(', ')}{r.nilaiKosongNama.length > 10 ? ', …' : ''}.</>}</Note>
       )}
 
       <Card className="overflow-hidden">
@@ -116,18 +121,22 @@ function BatchDetail({ id, onBack, toast }) {
             <table className="min-w-full divide-y divide-slate-100">
               <thead className="bg-slate-50"><tr>
                 <th className={th}>Peserta</th><th className={`${th} text-right`}>Nilai project</th><th className={th}>Logika</th><th className={th}>Kreativitas</th>
-                <th className={`${th} text-right`}>H / S / I / A</th><th className={th}>Status</th><th className={th} />
+                <th className={`${th} text-right`}>H / S / I / A</th><th className={th}>Status</th><th className={`${th} text-right`}>Aksi</th>
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {data.entri.map((e) => (
                   <tr key={e.id}>
-                    <td className={td}><p className="font-semibold text-slate-800">{e.nama}</p>{e.mentor && <p className="text-xs text-slate-400">Mentor: {e.mentor}</p>}</td>
+                    <td className={td}><p className="font-semibold text-slate-800">{e.nama}</p><p className="text-xs text-slate-500">{[e.nis && `NIS ${e.nis}`, e.sekolah, e.kelas].filter(Boolean).join(' · ')}</p>{e.mentor && <p className="text-xs text-slate-400">Mentor: {e.mentor}</p>}</td>
                     <td className={`${td} text-right tabular-nums`}>{e.nilaiProject ?? '—'}</td>
                     <td className={td}>{e.logika || '—'}</td>
                     <td className={td}>{e.kreativitas || '—'}</td>
                     <td className={`${td} text-right tabular-nums whitespace-nowrap`}>{e.hadir} / {e.sakit} / {e.izin} / {e.alpha}</td>
-                    <td className={td}>{e.terkunci ? <Badge tone="green">Terkunci</Badge> : <Badge tone="slate">Terbuka</Badge>}</td>
-                    <td className={`${td} text-right`}>{e.pdfUrl && <button type="button" disabled={busy} onClick={() => unduh(e.pdfUrl, `eraport-${e.nama}.pdf`)} className="inline-flex items-center gap-1 text-xs font-semibold text-[#6C63FF] hover:underline"><FileDown className="w-4 h-4" />PDF</button>}</td>
+                    <td className={td}><div className="flex flex-wrap gap-1">{e.terkunci ? <Badge tone="green">Terkunci</Badge> : <Badge tone="slate">Terbuka</Badge>}{e.manual && <Badge tone="purple">Manual</Badge>}{e.lampiran && <Badge tone="blue"><Paperclip className="w-3 h-3" />PDF</Badge>}</div></td>
+                    <td className={`${td} text-right whitespace-nowrap`}>
+                      {!terbit && !e.terkunci && <button type="button" className={iconBtn} aria-label={`Isi rapor ${e.nama}`} title="Isi rapor" onClick={() => setModal({ isi: e })}><Pencil className="w-4 h-4" /></button>}
+                      <button type="button" className={iconBtn} aria-label={`Pratinjau rapor ${e.nama}`} title="Pratinjau" onClick={() => setModal({ pdf: e })}><Eye className="w-4 h-4" /></button>
+                      {e.pdfUrl && <button type="button" className={iconBtn} disabled={busy} aria-label={`Unduh PDF ${e.nama}`} title="Unduh PDF" onClick={() => unduh(e.pdfUrl, `eraport-${e.nama}.pdf`)}><FileDown className="w-4 h-4" /></button>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -137,6 +146,9 @@ function BatchDetail({ id, onBack, toast }) {
         <Pager meta={data.meta} onPage={setPage} loading={loading} />
       </Card>
       {confirm && <ConfirmDialog open title={confirm.title} message={confirm.message} danger={confirm.danger} onConfirm={confirm.run} onClose={() => setConfirm(null)} />}
+      {modal === 'impor' && <ImporRaporModal batch={b} toast={toast} onClose={() => setModal(null)} onSaved={reload} />}
+      {modal?.isi && <EntriRaporModal batchId={id} baris={modal.isi} toast={toast} onClose={() => setModal(null)} onSaved={reload} />}
+      {modal?.pdf && <PdfModal url={`/admin/eraport/batch/${id}/entry/${modal.pdf.id}/preview`} title={`Pratinjau rapor ${modal.pdf.nama}`} fileName={`pratinjau-${modal.pdf.nama}.pdf`} onClose={() => setModal(null)} />}
     </div>
   );
 }

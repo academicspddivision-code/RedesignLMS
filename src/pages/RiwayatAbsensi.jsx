@@ -1,15 +1,9 @@
 import React, { useState } from 'react';
-import {
-  Calendar as CalendarIcon,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  Users,
-  Info
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, Users, Info } from 'lucide-react';
 
 import { useApi } from '../lib/useApi';
 import ApiState from '../components/ApiState';
+import Halaman from '../components/Halaman';
 function RiwayatAbsensiView({ apiData, reload }) {
   // --- STATE UNTUK KALENDER ---
   // Menyimpan referensi bulan yang sedang ditampilkan
@@ -144,7 +138,7 @@ function RiwayatAbsensiView({ apiData, reload }) {
                 </div>
               </div>
             </div>
-            <button onClick={reload} className="text-sm font-bold text-[#7B61FF] bg-purple-50 px-5 py-2.5 rounded-full hover:bg-purple-100 transition-colors">
+            <button type="button" onClick={reload} className="text-sm font-bold text-[#7B61FF] bg-purple-50 px-5 py-2.5 rounded-full hover:bg-purple-100 transition-colors">
               Muat Ulang
             </button>
           </div>
@@ -293,44 +287,46 @@ function RekapPerKursus({ list }) {
       {list.length === 0 ? (
         <p className="py-8 text-center text-sm text-slate-400">Belum ada data absensi. Absensi akan tercatat setelah Anda mengisi "Absen Hari Ini" atau diabsen oleh mentor.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[640px]">
-            <thead>
-              <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase">
-                <th className="pb-3 pl-2">Kursus / Kegiatan</th>
-                <th className="pb-3 text-center">Hadir</th>
-                <th className="pb-3 text-center">Izin</th>
-                <th className="pb-3 text-center">Sakit</th>
-                <th className="pb-3 text-center">Tanpa Ket.</th>
-                <th className="pb-3">Persentase</th>
-                <th className="pb-3 pr-2 text-right">Terakhir</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {list.map((k, i) => (
-                <tr key={i} className="hover:bg-slate-50/80">
-                  <td className="py-3 pl-2">
-                    <p className="font-semibold text-slate-800 line-clamp-1">{k.nama}</p>
-                    <p className="text-[10px] text-slate-400">{k.tipe}</p>
-                  </td>
-                  <td className="py-3 text-center font-bold text-green-600">{k.hadir}</td>
-                  <td className="py-3 text-center text-yellow-600">{k.izin}</td>
-                  <td className="py-3 text-center text-blue-500">{k.sakit}</td>
-                  <td className="py-3 text-center text-red-500">{k.alfa}</td>
-                  <td className="py-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
-                        <div className={`h-full rounded-full ${k.persen >= 80 ? 'bg-green-500' : k.persen >= 60 ? 'bg-yellow-400' : 'bg-red-500'}`} style={{ width: `${k.persen}%` }} />
-                      </div>
-                      <span className="font-bold text-slate-600">{k.persen}%</span>
-                    </div>
-                  </td>
-                  <td className="py-3 pr-2 text-right text-slate-500">{k.terakhir || '-'}</td>
+        <Halaman rows={list}>{(tampil) => (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs min-w-[640px]">
+              <thead>
+                <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase">
+                  <th className="pb-3 pl-2">Kursus / Kegiatan</th>
+                  <th className="pb-3 text-center">Hadir</th>
+                  <th className="pb-3 text-center">Izin</th>
+                  <th className="pb-3 text-center">Sakit</th>
+                  <th className="pb-3 text-center">Tanpa Ket.</th>
+                  <th className="pb-3">Persentase</th>
+                  <th className="pb-3 pr-2 text-right">Terakhir</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {tampil.map((k, i) => (
+                  <tr key={i} className="hover:bg-slate-50/80">
+                    <td className="py-3 pl-2">
+                      <p className="font-semibold text-slate-800 line-clamp-1">{k.nama}</p>
+                      <p className="text-[10px] text-slate-400">{k.tipe}</p>
+                    </td>
+                    <td className="py-3 text-center font-bold text-green-600">{k.hadir}</td>
+                    <td className="py-3 text-center text-yellow-600">{k.izin}</td>
+                    <td className="py-3 text-center text-blue-500">{k.sakit}</td>
+                    <td className="py-3 text-center text-red-500">{k.alfa}</td>
+                    <td className="py-3">
+                      <div className="flex items-center gap-2">
+                        <div className="w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full ${k.persen >= 80 ? 'bg-green-500' : k.persen >= 60 ? 'bg-yellow-400' : 'bg-red-500'}`} style={{ width: `${k.persen}%` }} />
+                        </div>
+                        <span className="font-bold text-slate-600">{k.persen}%</span>
+                      </div>
+                    </td>
+                    <td className="py-3 pr-2 text-right text-slate-500">{k.terakhir || '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}</Halaman>
       )}
     </div>
   );
