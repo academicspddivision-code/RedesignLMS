@@ -1,15 +1,43 @@
-import React, { useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { QrCode } from 'lucide-react';
 import { API_ORIGIN } from '../../lib/api';
 
 export const latarUrl = (t) => (t.latarLokal || (t.backgroundUrl ? `${API_ORIGIN}${t.backgroundUrl}` : null));
 export const isiTeks = (teks, nilai) => (teks || '').replace(/\{\{\w+\}\}/g, (m) => nilai[m] ?? m);
 
+/** Does the template print this value, e.g. pakai(t, 'predikat')? */
+export const pakai = (t, k) => Boolean(t?.fields.some((f) => (f.teks || '').includes(`{{${k}}}`)));
+
+// Line height and shift (em) per font, so a letter stands where the PDF puts it (SertifikatService::TINGGI_BARIS)
+const HURUF = { Montserrat: [1.609, 0.124], Poppins: [1.2, 0.01], Parisienne: [1.2, 0.126] };
+
 /** Example values used in the editor, before a real student is chosen. */
 export const CONTOH = {
   '{{nama_siswa}}': 'Nama Siswa', '{{kode_sertifikat}}': 'ASN/2026/0001', '{{kursus}}': 'Nama Kursus', '{{tanggal}}': '29 Desember 2026',
   '{{periode}}': '1 Juli 2026 - 29 Desember 2026', '{{sekolah}}': 'Nama Sekolah', '{{penandatangan}}': 'Nama Penandatangan', '{{jabatan}}': 'Jabatan',
+  '{{level}}': 'NOVICE PROGRAMMER', '{{predikat}}': 'EXCELLENT', '{{tahun_ajaran}}': '2026/2027',
 };
+
+/** One line that gets smaller when it does not fit, like in the PDF. */
+function Muat({ isi, rata }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const ukur = () => {
+      el.style.transform = '';
+      const r = el.parentElement.clientWidth / el.offsetWidth;
+      if (r < 1) el.style.transform = `scale(${r * 0.98})`;
+    };
+    ukur();
+    const ro = new ResizeObserver(ukur);
+    ro.observe(el.parentElement);
+    document.fonts?.ready.then(() => ref.current && ukur());
+    return () => ro.disconnect();
+  });
+  // Placed from its own side, so a line longer than the box hangs over correctly before it is scaled
+  const geser = { center: ['50%', '-50% 0'], right: ['100%', '-100% 0'] }[rata];
+  return <span className="block text-left"><span ref={ref} className="inline-block" style={geser ? { marginLeft: geser[0], translate: geser[1], transformOrigin: rata } : { transformOrigin: 'left' }}>{isi}</span></span>;
+}
 
 /**
  * The template drawn in HTML. Positions are percentages of the page and letter sizes follow the
@@ -42,17 +70,19 @@ export default function PratinjauSertifikat({ template: t, nilai = CONTOH, aktif
       {latar ? <img src={latar} alt="" draggable={false} className="absolute inset-0 w-full h-full" /> : <p className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">Belum ada gambar latar</p>}
       {t.fields.map((f) => {
         const isi = f.jenis === 'qr' ? null : isiTeks(f.teks, nilai);
+        const huruf = HURUF[f.huruf] ? f.huruf : 'Montserrat';
+        const [tinggi, turun] = f.jenis === 'qr' ? [1.2, 0] : HURUF[huruf];
         return (
           <div
             key={f.id} onPointerDown={(e) => mulai(e, f)} onPointerMove={(e) => geser(e, f)} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
             className={`absolute ${onGeser ? 'cursor-move touch-none hover:outline-dashed hover:outline-1 hover:outline-[#6C63FF]' : ''} ${aktif === f.id ? 'outline outline-2 outline-[#6C63FF]' : ''}`}
             style={{
-              left: `${f.x}%`, top: `${f.y}%`, width: `${f.w}%`, fontFamily: 'Montserrat, Inter, sans-serif', fontSize: cqw(f.ukuran), color: f.warna, textAlign: f.rata, lineHeight: 1.2,
+              left: `${f.x}%`, top: `calc(${f.y}% + ${turun}em)`, width: `${f.w}%`, fontFamily: `${huruf}, Inter, sans-serif`, fontStyle: f.miring ? 'italic' : 'normal', fontSize: cqw(f.ukuran), color: f.warna, textAlign: f.rata, lineHeight: tinggi,
               fontWeight: f.tebal ? 700 : 400, letterSpacing: cqw(f.spasi), whiteSpace: f.sebaris ? 'nowrap' : 'pre-wrap', overflow: f.sebaris ? 'hidden' : undefined,
               ...(f.jenis === 'qr' ? { aspectRatio: '1' } : {}),
             }}
           >
-            {f.jenis === 'qr' ? <QrCode className="w-full h-full text-slate-800 bg-white" /> : isi || <span className="opacity-40">(kosong)</span>}
+            {f.jenis === 'qr' ? <QrCode className="w-full h-full text-slate-800 bg-white" /> : (isi && f.sebaris ? <Muat rata={f.rata} isi={isi} /> : isi) || <span className="opacity-40">(kosong)</span>}
           </div>
         );
       })}

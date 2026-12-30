@@ -24,7 +24,7 @@ function Terkirim({ a, onUlang }) {
         </div>
         {s.score !== null && <span className="text-3xl font-bold text-emerald-700">{s.score}</span>}
       </div>
-      {s.feedback && <p className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-sm text-slate-700 whitespace-pre-line"><b>Catatan mentor:</b> {s.feedback}</p>}
+      {s.feedback && <p className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-sm text-slate-700 whitespace-pre-line"><b>Komentar mentor:</b> {s.feedback}</p>}
       <div className="flex justify-end">
         <button type="button" onClick={onUlang} className="text-xs font-bold text-slate-500 hover:text-[#7B61FF] underline transition-colors">Unggah Ulang Berkas</button>
       </div>

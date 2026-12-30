@@ -135,11 +135,11 @@ function ERaportSekolahView({ apiData, reload }) {
                         <div key={idx}>
                           <div className="flex justify-between text-sm mb-2">
                             <span className="font-bold text-slate-700">{komp.nama}</span>
-                            <span className="font-bold text-[#7B61FF]">{komp.nilai}% ({komp.status})</span>
+                            <span className="font-bold text-[#7B61FF]">{komp.nilai === null ? komp.status : `${komp.nilai}% (${komp.status})`}</span>
                           </div>
-                          <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                          {komp.nilai !== null && <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
                             <div className={`h-2.5 rounded-full ${komp.color}`} style={{ width: `${komp.nilai}%` }}></div>
-                          </div>
+                          </div>}
                         </div>
                       ))}
                     </div>

@@ -23,7 +23,7 @@ function fromDetail(d) {
   Object.entries(d.nilai || {}).forEach(([mid, rows]) => {
     nilai[mid] = {};
     Object.entries(rows).forEach(([uid, s]) => {
-      nilai[mid][uid] = { creativity: s.creativity, design: s.design, programming: s.program };
+      nilai[mid][uid] = { creativity: s.creativity, design: s.design, programming: s.program, feedback: s.feedback || '' };
     });
   });
   const materi = {};
@@ -34,6 +34,8 @@ function fromDetail(d) {
   });
   return { absensi: d.absensi || {}, nilai, materi };
 }
+
+const NILAI_KOSONG = { creativity: '', design: '', programming: '', feedback: '' };
 
 function KursusSayaView({ apiData, reload }) {
   // GET /mentor/kelas/{id} per opened class: { [kelasId]: detail }
@@ -181,18 +183,25 @@ function KursusSayaView({ apiData, reload }) {
 
   const handleBukaNilai = (pertemuan) => { setSelectedPertemuan(pertemuan); setNilaiForm({ ...(nilaiData[pertemuan.id] || {}) }); setViewMode('nilai'); };
   const handleSetNilai = (siswaId, field, value) => {
-    const current = nilaiForm[siswaId] || { creativity: '', design: '', programming: '' };
+    const current = nilaiForm[siswaId] || NILAI_KOSONG;
     setNilaiForm({ ...nilaiForm, [siswaId]: { ...current, [field]: value } });
   };
-  // POST /mentor/kelas/{course}/nilai — only rows with all three scores filled are sent
+  // POST /mentor/kelas/{course}/nilai — a row is sent when its three scores are filled; a half-filled row is reported, never dropped
   const handleSimpanNilai = async () => {
     const filled = (v) => v !== '' && v !== null && v !== undefined;
     const scores = {};
+    const kurang = [];
     Object.entries(nilaiForm).forEach(([uid, n]) => {
       if (filled(n.creativity) && filled(n.design) && filled(n.programming)) {
-        scores[uid] = { creativity: Number(n.creativity), design: Number(n.design), program: Number(n.programming) };
+        scores[uid] = { creativity: Number(n.creativity), design: Number(n.design), program: Number(n.programming), feedback: (n.feedback || '').trim() || null };
+      } else if (filled(n.creativity) || filled(n.design) || filled(n.programming) || (n.feedback || '').trim()) {
+        kurang.push(getSiswaList(selectedKelas.id).find((s) => String(s.id) === uid)?.nama || 'siswa');
       }
     });
+    if (kurang.length) {
+      setToast({ type: 'error', message: `Lengkapi ketiga nilai untuk ${kurang.slice(0, 3).join(', ')}${kurang.length > 3 ? ` dan ${kurang.length - 3} lainnya` : ''}.` });
+      return;
+    }
     if (!Object.keys(scores).length) {
       setToast({ type: 'error', message: 'Isi ketiga nilai (Creativity, Design, Programming) minimal untuk satu siswa.' });
       return;
@@ -800,11 +809,12 @@ function KursusSayaView({ apiData, reload }) {
                     <th className="text-center px-3 py-3 text-[10px] font-bold text-slate-500 uppercase w-32">Design</th>
                     <th className="text-center px-3 py-3 text-[10px] font-bold text-slate-500 uppercase w-32">Programming</th>
                     <th className="text-center px-3 py-3 text-[10px] font-bold text-slate-500 uppercase w-24">Rata-rata</th>
+                    <th className="text-left px-3 py-3 text-[10px] font-bold text-slate-500 uppercase">Komentar untuk Murid</th>
                   </tr>
                 </thead>
                 <tbody>
                   {tampil.map((s) => {
-                    const row = nilaiForm[s.id] || { creativity: '', design: '', programming: '' };
+                    const row = nilaiForm[s.id] || NILAI_KOSONG;
                     const nums = [row.creativity, row.design, row.programming].map(v => parseFloat(v) || 0);
                     const avg = (nums.reduce((a, b) => a + b, 0) / 3).toFixed(2);
                     return (
@@ -812,11 +822,14 @@ function KursusSayaView({ apiData, reload }) {
                         <td className="px-5 py-3 text-xs font-semibold text-slate-800">{s.nama}</td>
                         {['creativity', 'design', 'programming'].map(field => (
                           <td key={field} className="px-3 py-3 text-center">
-                            <input type="number" min="0" max="100" value={row[field]} onChange={(e) => handleSetNilai(s.id, field, e.target.value)} placeholder="0-100" className="w-20 px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-center text-slate-800 focus:border-[#6C63FF] outline-none" />
+                            <input type="number" min="0" max="100" value={row[field]} onChange={(e) => handleSetNilai(s.id, field, e.target.value)} placeholder="0-100" aria-label={`${field} ${s.nama}`} className="w-20 px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-center text-slate-800 focus:border-[#6C63FF] outline-none" />
                           </td>
                         ))}
                         <td className="px-3 py-3 text-center">
                           <span className={`text-xs font-bold ${avg > 0 ? 'text-emerald-600' : 'text-slate-400'}`}>{avg}</span>
+                        </td>
+                        <td className="px-3 py-3">
+                          <textarea rows={2} maxLength={2000} aria-label={`Komentar untuk ${s.nama}`} value={row.feedback || ''} onChange={(e) => handleSetNilai(s.id, 'feedback', e.target.value)} placeholder="Tulis komentar (opsional)" className="w-full min-w-[220px] px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#6C63FF] outline-none resize-y" />
                         </td>
                       </tr>
                     );

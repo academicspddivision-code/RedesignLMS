@@ -5,9 +5,9 @@ import { useApi } from '../../lib/useApi';
 import { useParamUrl } from '../../lib/useParamUrl';
 import PdfModal from '../../components/PdfModal';
 import { salin } from '../../components/Rahasia';
-import PratinjauSertifikat, { CONTOH } from '../../components/admin/PratinjauSertifikat';
+import PratinjauSertifikat, { CONTOH, pakai } from '../../components/admin/PratinjauSertifikat';
 import TemplateSertifikat from '../../components/admin/TemplateSertifikat';
-import TerbitkanSertifikat, { IsianCetak, hariIni, tglPanjang } from '../../components/admin/TerbitkanSertifikat';
+import TerbitkanSertifikat, { IsianCetak, PREDIKAT, hariIni, tahunAjaran, tglPanjang } from '../../components/admin/TerbitkanSertifikat';
 import AdminResourcePage from './AdminResourcePage';
 import { RESOURCE_CONFIGS } from './resources';
 import {
@@ -23,10 +23,11 @@ import {
 const nada = { Diterbitkan: 'green', Dicabut: 'red' };
 
 /** aksi: 'ubah' | 'ulang' (new certificate that replaces this one) | 'cabut' */
-function AksiModal({ aksi, row, templates, onClose, onSaved, toast }) {
+function AksiModal({ aksi, row, templates, saran, onClose, onSaved, toast }) {
   const [f, setF] = useState({
     nama_penerima: row.nama || '', judul: row.judul || row.untuk || '', kode_sertifikat: row.kode, template_id: row.templateId || '',
     tanggal_terbit: aksi === 'ulang' ? hariIni() : row.tanggal || hariIni(), penandatangan: row.penandatangan || '', jabatan_penandatangan: row.jabatan || '', alasan: '',
+    level: row.isian?.level || saran?.level[0] || '', predikat: row.isian?.predikat || '', tahun_ajaran: row.isian?.tahun_ajaran || tahunAjaran(row.tanggal), sekolah: row.isian?.sekolah || '',
   });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -38,7 +39,8 @@ function AksiModal({ aksi, row, templates, onClose, onSaved, toast }) {
     e.preventDefault();
     setBusy(true);
     setErrors({});
-    const isi = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === '' ? null : v]));
+    // Texts the chosen template does not print are left as they were
+    const isi = Object.fromEntries(Object.entries(f).filter(([k]) => !['level', 'predikat', 'tahun_ajaran', 'sekolah'].includes(k) || pakai(tpl, k)).map(([k, v]) => [k, v === '' ? null : v]));
     try {
       const r = aksi === 'cabut' ? await api.post(`/admin/sertifikat/${row.id}/cabut`, { alasan: f.alasan })
         : aksi === 'ulang' ? await api.post(`/admin/sertifikat/${row.id}/terbit-ulang`, isi) : await api.put(`/admin/sertifikat/${row.id}`, isi);
@@ -63,12 +65,14 @@ function AksiModal({ aksi, row, templates, onClose, onSaved, toast }) {
           <>
             {tpl && (
               <div className="sm:col-span-2 max-w-md mx-auto w-full">
-                <PratinjauSertifikat template={tpl} nilai={{ ...CONTOH, '{{nama_siswa}}': f.nama_penerima, '{{kode_sertifikat}}': aksi === 'ulang' ? '(kode baru)' : f.kode_sertifikat, '{{kursus}}': f.judul, '{{tanggal}}': tglPanjang(f.tanggal_terbit), '{{sekolah}}': row.sekolah || '', '{{penandatangan}}': f.penandatangan, '{{jabatan}}': f.jabatan_penandatangan }} />
+                <PratinjauSertifikat template={tpl} nilai={{ ...CONTOH, '{{nama_siswa}}': f.nama_penerima, '{{kode_sertifikat}}': aksi === 'ulang' ? '(kode baru)' : f.kode_sertifikat, '{{kursus}}': f.judul, '{{tanggal}}': tglPanjang(f.tanggal_terbit), '{{sekolah}}': f.sekolah || row.sekolah || '', '{{level}}': f.level, '{{predikat}}': f.predikat, '{{tahun_ajaran}}': f.tahun_ajaran, '{{penandatangan}}': f.penandatangan, '{{jabatan}}': f.jabatan_penandatangan }} />
               </div>
             )}
             <Field label="Nama penerima" required error={errors.nama_penerima}><input value={f.nama_penerima} maxLength={255} onChange={set('nama_penerima')} className={inputCls} /></Field>
             {aksi === 'ubah' && <Field label="Kode sertifikat" required error={errors.kode_sertifikat}><input value={f.kode_sertifikat} maxLength={100} onChange={set('kode_sertifikat')} className={inputCls} /></Field>}
-            <IsianCetak f={f} set={set} errors={errors} templates={templates} />
+            {pakai(tpl, 'sekolah') && <Field label="Sekolah tercetak" error={errors.sekolah}><input value={f.sekolah} maxLength={160} placeholder={row.sekolah || ''} onChange={set('sekolah')} className={inputCls} /></Field>}
+            {pakai(tpl, 'predikat') && <Field label="Predikat" required error={errors.predikat}><select value={f.predikat} onChange={set('predikat')} className={inputCls}><option value="">Pilih</option>{[...new Set([...PREDIKAT, f.predikat])].filter(Boolean).map((p) => <option key={p}>{p}</option>)}</select></Field>}
+            <IsianCetak f={f} set={set} errors={errors} templates={templates} saran={saran} />
             {aksi === 'ulang' && <Field label="Alasan diganti" span={2} error={errors.alasan} help="Sertifikat lama dicabut dan digantikan yang baru."><input value={f.alasan} maxLength={500} onChange={set('alasan')} className={inputCls} /></Field>}
           </>
         )}
@@ -134,7 +138,7 @@ function Daftar({ opsi, templates, toast }) {
         )}
         <Pager meta={data?.meta} onPage={setPage} loading={loading} />
       </Card>
-      {modal?.aksi && <AksiModal {...modal} templates={templates} toast={toast} onClose={() => setModal(null)} onSaved={reload} />}
+      {modal?.aksi && <AksiModal {...modal} templates={templates} saran={opsi.saran} toast={toast} onClose={() => setModal(null)} onSaved={reload} />}
       {modal?.pdf && <PdfModal url={`/admin/sertifikat/${modal.pdf.id}/file`} title={`Sertifikat ${modal.pdf.nama}`} fileName={`sertifikat-${modal.pdf.kode.replace(/[^\w-]+/g, '-')}.pdf`} onClose={() => setModal(null)} />}
     </div>
   );

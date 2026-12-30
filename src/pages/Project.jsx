@@ -1,17 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import {
-  FolderKanban, Search, Filter, ChevronDown, Eye, Download, Edit3, CheckCircle2, Clock, AlertCircle, Calendar,
-  FileText, Award, TrendingUp, X, Save, MessageSquare, Paperclip, Code2, Palette,
+  FolderKanban, Search, Filter, ChevronDown, Eye, Download, Edit3, CheckCircle2, Clock, AlertCircle, Calendar, FileText, Award, TrendingUp, X, MessageSquare, Paperclip, Code2, ExternalLink,
 } from 'lucide-react';
 
-import { api } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import { downloadCsv } from '../lib/csv';
 import ApiState from '../components/ApiState';
 import InfoTooltip from '../components/InfoTooltip';
 import Halaman from '../components/Halaman';
+import JawabanMurid from '../components/guru/JawabanMurid';
+import NilaiModal from '../components/guru/NilaiModal';
 function ProjectView({ apiData, reload }) {
-  const [saving, setSaving] = useState(false);
   // ============================================================
   // STATE
   // ============================================================
@@ -25,7 +24,6 @@ function ProjectView({ apiData, reload }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState(null);
   const [modalData, setModalData] = useState(null);
-  const [nilaiForm, setNilaiForm] = useState({ nilai: '', predikat: '-', catatan: '' });
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
@@ -108,36 +106,11 @@ function ProjectView({ apiData, reload }) {
     setModalType(type);
     setModalData(data);
     setModalOpen(true);
-    if (type === 'nilai' && data) {
-      setNilaiForm({
-        nilai: data.nilai || '',
-        predikat: data.nilai ? (data.nilai >= 85 ? 'A' : data.nilai >= 70 ? 'B' : data.nilai >= 60 ? 'C' : 'D') : '-',
-        catatan: data.feedback || '',
-      });
-    }
   };
   const closeModal = () => {
     setModalOpen(false);
     setModalType(null);
     setModalData(null);
-  };
-
-  // POST /mentor/submissions/{id}/nilai — only assignment submissions carry a grade
-  // (assignment_submissions.nilai / feedback); web projects have no grade column.
-  const handleSaveNilai = async () => {
-    if (modalData?.source !== 'submission') return;
-    setSaving(true);
-    try {
-      await api.post(`/mentor/submissions/${modalData.sourceId}/nilai`, { nilai: Number(nilaiForm.nilai), feedback: nilaiForm.catatan || null });
-      const siswa = modalData?.siswa;
-      closeModal();
-      setToast({ type: 'success', message: `Nilai berhasil disimpan untuk ${siswa}` });
-      reload();
-    } catch (err) {
-      setToast({ type: 'error', message: err.message });
-    } finally {
-      setSaving(false);
-    }
   };
 
   const eksporProject = () => {
@@ -148,8 +121,8 @@ function ProjectView({ apiData, reload }) {
     setToast({ type: 'success', message: `${filteredProjects.length} project diunduh.` });
   };
 
-  // Where "Download"/"Buka" leads: submitted file, Scratch link, or the Blade project page
-  const openUrlOf = (p) => p?.files?.[0]?.url || p?.link || p?.viewUrl || null;
+  // Projects only: the Scratch link or the Blade project page. Answers are shown by JawabanMurid.
+  const openUrlOf = (p) => (p?.source === 'project' ? p.link || p.viewUrl : null) || null;
 
   // FIX: Explicit style mapping (tidak pakai .replace() yang bikin bug)
   const getStatusBadge = (status) => {
@@ -186,7 +159,7 @@ function ProjectView({ apiData, reload }) {
   // MODAL
   // ============================================================
   const Modal = () => {
-    if (!modalOpen) return null;
+    if (!modalOpen || modalType !== 'detail') return null;
 
     return (
       <div
@@ -201,15 +174,14 @@ function ProjectView({ apiData, reload }) {
           <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center">
-                {modalType === 'detail' && <Eye className="w-5 h-5 text-[#6C63FF]" />}
-                {modalType === 'nilai' && <Edit3 className="w-5 h-5 text-[#6C63FF]" />}
+                <Eye className="w-5 h-5 text-[#6C63FF]" />
               </div>
               <div>
                 <h3 className="font-bold text-slate-800">
-                  {modalType === 'detail' ? 'Detail Project' : 'Beri Nilai Project'}
+                  Detail Project
                 </h3>
                 <p className="text-xs text-slate-400">
-                  {modalType === 'detail' ? 'Informasi lengkap project' : 'Review & berikan penilaian'}
+                  Informasi lengkap project
                 </p>
               </div>
             </div>
@@ -285,7 +257,7 @@ function ProjectView({ apiData, reload }) {
                   </div>
                 </div>
 
-                {modalData.nilai && (
+                {modalData.nilai !== null && (
                   <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5">
                     <div className="flex items-center justify-between">
                       <div>
@@ -301,140 +273,19 @@ function ProjectView({ apiData, reload }) {
                   </div>
                 )}
 
-                <div>
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">
-                    File Lampiran ({modalData.files.length})
-                  </p>
-                  <div className="space-y-2">
-                    {modalData.files.map((f) => (
-                      <div key={f.id} className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors group">
-                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                          f.type === 'zip' ? 'bg-yellow-50 text-yellow-600' :
-                          f.type === 'pdf' ? 'bg-red-50 text-red-600' :
-                          f.type === 'code' ? 'bg-blue-50 text-blue-600' :
-                          f.type === 'image' ? 'bg-purple-50 text-purple-600' :
-                          'bg-slate-100 text-slate-600'
-                        }`}>
-                          {f.type === 'image' ? <Palette className="w-5 h-5" /> : <FileText className="w-5 h-5" />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-slate-800 truncate">{f.name}</p>
-                          <p className="text-[10px] text-slate-400">{f.size}</p>
-                        </div>
-                        {f.url && (
-                          <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label={`Unduh ${f.name}`} className="p-2 rounded-lg text-slate-400 hover:bg-white hover:text-[#6C63FF] transition-colors" title="Unduh file">
-                            <Download className="w-4 h-4" />
-                          </a>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {modalData.catatan && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-                    <div className="flex items-start gap-3">
-                      <MessageSquare className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-xs font-bold text-amber-700 uppercase tracking-wide mb-1">Catatan Siswa</p>
-                        <p className="text-sm text-amber-900 leading-relaxed">{modalData.catatan}</p>
-                      </div>
+                {modalData.jawaban && <JawabanMurid jawaban={modalData.jawaban} />}
+                {modalData.feedback && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+                    <MessageSquare className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-amber-700 uppercase tracking-wide mb-1">Komentar Anda</p>
+                      <p className="text-sm text-amber-900 leading-relaxed whitespace-pre-line break-words">{modalData.feedback}</p>
                     </div>
                   </div>
                 )}
               </div>
             )}
 
-            {/* ============ BERI NILAI ============ */}
-            {modalType === 'nilai' && modalData && (
-              <div className="space-y-5">
-                <div className="bg-[#6C63FF]/5 border border-[#6C63FF]/20 rounded-2xl p-4">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${modalData.warna} flex items-center justify-center flex-shrink-0`}>
-                      <modalData.icon className="w-6 h-6 text-white" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-slate-800 truncate">{modalData.judul}</p>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {modalData.siswa} • {modalData.kelas} • {modalData.tanggalKumpul}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">
-                      Nilai (0-100) <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="number"
-                      value={nilaiForm.nilai}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        const predikat = val >= 85 ? 'A' : val >= 70 ? 'B' : val >= 60 ? 'C' : val > 0 ? 'D' : '-';
-                        setNilaiForm({ ...nilaiForm, nilai: val, predikat });
-                      }}
-                      min="0"
-                      max="100"
-                      placeholder="Contoh: 85"
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm font-medium placeholder:text-slate-400 focus:border-[#6C63FF] focus:ring-2 focus:ring-[#6C63FF]/10 outline-none transition-all"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Predikat</label>
-                    <div className={`w-full px-4 py-3 rounded-xl border-2 flex items-center justify-between ${
-                      nilaiForm.predikat === 'A' ? 'border-emerald-300 bg-emerald-50 text-emerald-700' :
-                      nilaiForm.predikat === 'B' ? 'border-blue-300 bg-blue-50 text-blue-700' :
-                      nilaiForm.predikat === 'C' ? 'border-yellow-300 bg-yellow-50 text-yellow-700' :
-                      nilaiForm.predikat === 'D' ? 'border-red-300 bg-red-50 text-red-700' :
-                      'border-slate-200 bg-slate-50 text-slate-400'
-                    }`}>
-                      <span className="text-2xl font-bold">{nilaiForm.predikat}</span>
-                      <span className="text-xs font-semibold">
-                        {nilaiForm.predikat === 'A' ? 'Sangat Baik' :
-                         nilaiForm.predikat === 'B' ? 'Baik' :
-                         nilaiForm.predikat === 'C' ? 'Cukup' :
-                         nilaiForm.predikat === 'D' ? 'Kurang' : '-'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Template Feedback Cepat</label>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      'Sangat baik, pertahankan!',
-                      'Bagus, tingkatkan lagi.',
-                      'Perlu perbaikan pada beberapa bagian.',
-                      'Kurang lengkap, silakan revisi.',
-                    ].map((txt) => (
-                      <button type="button"
-                        key={txt}
-                        onClick={() => setNilaiForm({ ...nilaiForm, catatan: txt })}
-                        className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#6C63FF]/10 hover:text-[#6C63FF] text-xs font-semibold text-slate-600 transition-colors"
-                      >
-                        {txt}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">
-                    Catatan & Feedback
-                  </label>
-                  <textarea
-                    value={nilaiForm.catatan}
-                    onChange={(e) => setNilaiForm({ ...nilaiForm, catatan: e.target.value })}
-                    rows="4"
-                    placeholder="Tulis feedback konstruktif untuk siswa..."
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm font-medium placeholder:text-slate-400 focus:border-[#6C63FF] focus:ring-2 focus:ring-[#6C63FF]/10 outline-none resize-none transition-all"
-                  ></textarea>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Footer */}
@@ -450,30 +301,17 @@ function ProjectView({ apiData, reload }) {
                 <>
                   {openUrlOf(modalData) && (
                     <a href={openUrlOf(modalData)} target="_blank" rel="noopener noreferrer" className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition-colors">
-                      <Download className="w-3.5 h-3.5" /> {modalData?.files?.length ? 'Download' : 'Buka'}
+                      <ExternalLink className="w-3.5 h-3.5" /> Buka Project
                     </a>
                   )}
                   {modalData?.source === 'submission' && (
                     <button type="button"
-                      onClick={() => { closeModal(); setTimeout(() => openModal('nilai', modalData), 200); }}
+                      onClick={() => openModal('nilai', modalData)}
                       className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#6C63FF] hover:bg-[#5a52d5] flex items-center gap-2 transition-colors"
                     >
                       <Edit3 className="w-3.5 h-3.5" /> Beri Nilai
                     </button>
                   )}
-                </>
-              )}
-              {modalType === 'nilai' && (
-                <>
-                  <button type="button"
-                    onClick={handleSaveNilai}
-                    disabled={!nilaiForm.nilai || saving || modalData?.source !== 'submission'}
-                    className={`px-4 py-2 rounded-xl text-sm font-semibold text-white flex items-center gap-2 transition-colors ${
-                      nilaiForm.nilai ? 'bg-[#6C63FF] hover:bg-[#5a52d5]' : 'bg-slate-300 cursor-not-allowed'
-                    }`}
-                  >
-                    <Save className="w-3.5 h-3.5" /> Simpan Nilai
-                  </button>
                 </>
               )}
             </div>
@@ -710,12 +548,12 @@ function ProjectView({ apiData, reload }) {
                         <p className="text-[11px] font-semibold text-slate-700 mt-0.5">{project.files.length} file</p>
                       </div>
                       <div className={`rounded-lg p-2 text-center ${
-                        project.nilai ? 'bg-emerald-50' : 'bg-slate-50'
+                        project.nilai !== null ? 'bg-emerald-50' : 'bg-slate-50'
                       }`}>
-                        <Award className={`w-3.5 h-3.5 mx-auto mb-1 ${project.nilai ? 'text-emerald-600' : 'text-slate-400'}`} />
-                        <p className={`text-[9px] uppercase font-bold ${project.nilai ? 'text-emerald-600' : 'text-slate-400'}`}>Nilai</p>
-                        <p className={`text-[11px] font-bold mt-0.5 ${project.nilai ? 'text-emerald-700' : 'text-slate-400'}`}>
-                          {project.nilai || '—'}
+                        <Award className={`w-3.5 h-3.5 mx-auto mb-1 ${project.nilai !== null ? 'text-emerald-600' : 'text-slate-400'}`} />
+                        <p className={`text-[9px] uppercase font-bold ${project.nilai !== null ? 'text-emerald-600' : 'text-slate-400'}`}>Nilai</p>
+                        <p className={`text-[11px] font-bold mt-0.5 ${project.nilai !== null ? 'text-emerald-700' : 'text-slate-400'}`}>
+                          {project.nilai !== null ?? '—'}
                         </p>
                       </div>
                     </div>
@@ -727,6 +565,11 @@ function ProjectView({ apiData, reload }) {
                       >
                         <Eye className="w-3.5 h-3.5" /> Detail
                       </button>
+                      {project.source === 'project' ? openUrlOf(project) && (
+                        <a href={openUrlOf(project)} target="_blank" rel="noopener noreferrer" className="flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors bg-[#6C63FF] hover:bg-[#5a52d5] text-white">
+                          <ExternalLink className="w-3.5 h-3.5" /> Buka Project
+                        </a>
+                      ) : (
                       <button type="button"
                         onClick={() => openModal('nilai', project)}
                         className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
@@ -741,6 +584,7 @@ function ProjectView({ apiData, reload }) {
                           <><Edit3 className="w-3.5 h-3.5" /> Beri Nilai</>
                         )}
                       </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -752,6 +596,9 @@ function ProjectView({ apiData, reload }) {
 
       {/* ============ MODAL & TOAST ============ */}
       {Modal()}
+      {modalOpen && modalType === 'nilai' && (
+        <NilaiModal tugas={{ id: modalData.assignmentId, judul: modalData.judul }} siswaAwal={modalData.userId} onClose={closeModal} onChanged={reload} notify={(type, message) => setToast({ type, message })} />
+      )}
       {Toast()}
     </div>
   );

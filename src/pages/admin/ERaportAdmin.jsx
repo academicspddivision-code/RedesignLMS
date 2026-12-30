@@ -10,13 +10,14 @@ import PdfModal from '../../components/PdfModal';
 import AdminResourcePage from './AdminResourcePage';
 import { RESOURCE_CONFIGS } from './resources';
 import { Kelayakan } from './rapor';
+import { DaftarRaporSiswa, IsiRaporSiswa } from './RaporSiswa';
 import {
   PageHeader, Card, Spinner, ErrorBox, Pager, EmptyRow, SearchInput, useDebounced, Field, Modal, ConfirmDialog,
   inputCls, btnPrimary, btnGhost, iconBtn, th, td, Badge, StatusBadge, Stat, Note, useToast, Toasts, downloadFile,
 } from './ui';
 
 /*
- * Admin: Kelola Rapor. Batches (create -> validate/sync -> edit per student -> publish -> reopen,
+ * Admin: Kelola Rapor. One student at a time (RaporSiswa.jsx), batches (create -> validate/sync -> edit per student -> publish -> reopen,
  * preview, CSV/ZIP/PDF downloads) and template settings (resource "eraport-template").
  */
 
@@ -214,38 +215,51 @@ function BatchList({ onOpen, toast }) {
   );
 }
 
+/** The address decides what is open: ?user=&course=&semester= (one rapor), ?batch=, ?tab=batch|template; nothing = students. */
+function baca() {
+  const user = Number(readParam('user'));
+  const course = Number(readParam('course'));
+  if (user && course) return { tab: 'siswa', siswa: { user, course, semester: readParam('semester') || '' } };
+  const batch = Number(readParam('batch'));
+  if (batch) return { tab: 'batch', batch };
+  return { tab: ['batch', 'template'].includes(readParam('tab')) ? readParam('tab') : 'siswa' };
+}
+
+const TAB = [['siswa', 'Rapor siswa'], ['batch', 'Batch rapor'], ['template', 'Template']];
+
 export default function ERaportAdmin() {
-  const [tab, setTab] = useState(readParam('tab') === 'template' ? 'template' : 'batch');
-  const [batch, setBatch] = useState(Number(readParam('batch')) || null);
+  const [buka, setBuka] = useState(baca);
+  const [filter, setFilter] = useState({ q: '', semester_id: '', sekolah_id: '', kelas: '', course_id: readParam('course_id') || '', status: '', page: 1 });
   const toast = useToast();
 
-  const push = (t, b) => {
-    setTab(t);
-    setBatch(b);
-    const qs = t === 'template' ? '?tab=template' : b ? `?batch=${b}` : '';
+  const push = (qs) => {
     window.history.pushState(window.history.state, '', `${window.location.pathname}${qs}`);
+    setBuka(baca());
   };
   useEffect(() => {
-    const onPop = () => { setTab(readParam('tab') === 'template' ? 'template' : 'batch'); setBatch(Number(readParam('batch')) || null); };
+    const onPop = () => setBuka(baca());
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+  const { tab, siswa, batch } = buka;
 
   return (
     <div className="space-y-5 pb-10">
-      {!batch && (
+      {!batch && !siswa && (
         <>
-          <PageHeader icon={FileBadge} title="Kelola Rapor" subtitle="Isi, periksa, dan terbitkan rapor per kursus dan semester." />
+          <PageHeader icon={FileBadge} title="Kelola Rapor" subtitle="Isi rapor per siswa, atau terbitkan sekaligus per kursus." />
           <div className="inline-flex p-1 rounded-xl bg-white border border-slate-100 shadow-sm" role="tablist">
-            {[['batch', 'Batch rapor'], ['template', 'Template']].map(([k, l]) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => push(k, null)} className={`px-4 py-2 rounded-lg text-sm font-semibold ${tab === k ? 'bg-[#6C63FF] text-white' : 'text-slate-500 hover:text-slate-700'}`}>{l}</button>
+            {TAB.map(([k, l]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => push(k === 'siswa' ? '' : `?tab=${k}`)} className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold ${tab === k ? 'bg-[#6C63FF] text-white' : 'text-slate-500 hover:text-slate-700'}`}>{l}</button>
             ))}
           </div>
         </>
       )}
       {tab === 'template' ? <AdminResourcePage config={RESOURCE_CONFIGS['eraport-template']} />
-        : batch ? <BatchDetail id={batch} toast={toast} onBack={() => push('batch', null)} />
-          : <BatchList toast={toast} onOpen={(id) => push('batch', id)} />}
+        : siswa ? <IsiRaporSiswa key={`${siswa.user}-${siswa.course}-${siswa.semester}`} siswa={siswa} toast={toast} onBack={() => push('')} />
+          : tab === 'siswa' ? <DaftarRaporSiswa filter={filter} setFilter={setFilter} onOpen={(s) => push(`?user=${s.user}&course=${s.course}&semester=${s.semester}`)} />
+            : batch ? <BatchDetail id={batch} toast={toast} onBack={() => push('?tab=batch')} />
+              : <BatchList toast={toast} onOpen={(id) => push(`?batch=${id}`)} />}
       <Toasts {...toast} />
     </div>
   );

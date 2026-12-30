@@ -1,11 +1,12 @@
-import React from 'react';
-import { Award, BookOpen, Clock, FileText, Download, Star } from 'lucide-react';
+import React, { useState } from 'react';
+import { Award, BookOpen, FileText, Eye, Star } from 'lucide-react';
 
 import { useApi } from '../lib/useApi';
 import ApiState from '../components/ApiState';
 import { avatarFor } from '../lib/avatar';
 import { API_ORIGIN } from '../lib/api';
 import Halaman from '../components/Halaman';
+import { RaporModal } from '../components/RaporSaya';
 
 const predikat = (v) => (v >= 90 ? 'Sangat Baik' : v >= 80 ? 'Baik' : v >= 70 ? 'Cukup' : v > 0 ? 'Perlu Bimbingan' : 'Belum Dinilai');
 
@@ -17,6 +18,7 @@ function ERaportView({ apiData, reload }) {
 
   // Data Pencapaian / Achievements
   const achievements = apiData.achievements;
+  const [buka, setBuka] = useState(null); // id of the opened rapor
 
   return (
     <div className="w-full pb-16 max-w-7xl mx-auto font-sans space-y-6">
@@ -110,7 +112,8 @@ function ERaportView({ apiData, reload }) {
       {/* =========================================
           REKAP CAPAIAN BELAJAR PER KURSUS (perKursus)
           ========================================= */}
-      <RekapPerKursus list={apiData.perKursus || []} />
+      <RekapPerKursus list={apiData.perKursus || []} onRapor={setBuka} />
+      {buka && <RaporModal id={buka} onClose={() => setBuka(null)} />}
 
       {/* =========================================
           BAGIAN BAWAH: TABEL RAPOR & STATISTIK PENCAPAIAN
@@ -151,15 +154,10 @@ function ERaportView({ apiData, reload }) {
                         </span>
                       </td>
                       <td className="py-3.5 pr-2 text-right">
-                        {/* Existing Blade route: peserta.eraport.download (StudentEraportController@download, owner-checked) */}
-                        {item.pdfAvailable === false ? (
-                          <span className="text-[10px] font-bold text-slate-400" title="File PDF belum dibuat oleh admin">PDF belum tersedia</span>
-                        ) : (
-                          <a href={item.downloadUrl} className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors inline-flex items-center gap-1 font-bold">
-                            <Download className="w-3.5 h-3.5" />
-                            <span>PDF</span>
-                          </a>
-                        )}
+                        <button type="button" onClick={() => setBuka(item.id)} aria-label={`Lihat rapor ${item.noRaport}`} className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors inline-flex items-center gap-1 font-bold">
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Lihat</span>
+                        </button>
                         {item.lampiranUrl && <a href={`${API_ORIGIN}${item.lampiranUrl}`} className="mt-1 block text-[10px] font-bold text-blue-600 hover:underline">Unduh lampiran</a>}
                       </td>
                     </tr>
@@ -207,18 +205,18 @@ function ERaportView({ apiData, reload }) {
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                 <div className="flex items-center gap-2 text-slate-400 mb-1 text-xs">
-                  <Clock className="w-3.5 h-3.5 text-[#6C63FF]" />
-                  <span>Total Jam Belajar</span>
+                  <BookOpen className="w-3.5 h-3.5 text-[#6C63FF]" />
+                  <span>Kursus diikuti</span>
                 </div>
-                <p className="text-xl font-bold text-slate-800">40 Jam</p>
+                <p className="text-xl font-bold text-slate-800">{(apiData.perKursus || []).length} Kursus</p>
               </div>
 
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                 <div className="flex items-center gap-2 text-slate-400 mb-1 text-xs">
                   <Award className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Sertifikat Terbit</span>
+                  <span>Rapor terbit</span>
                 </div>
-                <p className="text-xl font-bold text-slate-800">3 Rapor</p>
+                <p className="text-xl font-bold text-slate-800">{raportHistory.length} Rapor</p>
               </div>
             </div>
           </div>
@@ -239,7 +237,7 @@ const PREDIKAT_STYLE = {
 const fmt = (v, suffix = '') => (v === null || v === undefined ? '–' : `${v}${suffix}`);
 
 // Per-course recap: mentor scores, attendance, assignments, certificate, raport.
-function RekapPerKursus({ list }) {
+function RekapPerKursus({ list, onRapor }) {
   return (
     <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
       <div className="flex justify-between items-center mb-5">
@@ -304,7 +302,7 @@ function RekapPerKursus({ list }) {
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-600"><Award className="w-3 h-3" /> Sertifikat</span>
                       )}
                       {k.raport ? (
-                        <a href={k.raport.downloadUrl} className="flex justify-end items-center gap-1 text-[10px] font-bold text-blue-600 hover:underline"><FileText className="w-3 h-3" /> Rapor</a>
+                        <button type="button" onClick={() => onRapor(k.raport.id)} className="ml-auto flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:underline"><FileText className="w-3 h-3" /> Rapor</button>
                       ) : (
                         !k.sertifikat && <span className="text-[10px] text-slate-400">Berjalan</span>
                       )}

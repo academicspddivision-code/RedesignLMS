@@ -26,7 +26,7 @@ function Angka({ label, value, onChange, min = 0, max = 100, step = 0.5 }) {
   );
 }
 
-function Editor({ awal, placeholder, onBatal, onSaved, toast }) {
+function Editor({ awal, placeholder, huruf = ['Montserrat'], onBatal, onSaved, toast }) {
   const [t, setT] = useState(() => awal || { nama: '', orientasi: 'landscape', aktif: true, fields: BAWAAN() });
   const [file, setFile] = useState(null);
   const [aktif, setAktif] = useState(t.fields[0]?.id);
@@ -90,7 +90,7 @@ function Editor({ awal, placeholder, onBatal, onSaved, toast }) {
             <div>
               <button type="button" className={`${btnGhost} w-full`} onClick={() => fileRef.current.click()}><ImagePlus className="w-4 h-4" />{file || t.backgroundUrl ? 'Ganti gambar latar' : 'Pilih gambar latar'}</button>
               <input ref={fileRef} type="file" hidden accept="image/png,image/jpeg" onChange={(e) => { pilihLatar(e.target.files[0]); e.target.value = ''; }} />
-              <p className={`text-xs mt-1.5 ${errors.background ? 'text-red-600' : 'text-slate-400'}`}>{errors.background || 'JPG/PNG maksimal 8 MB, disarankan 2000 × 1414 piksel.'}</p>
+              <p className={`text-xs mt-1.5 ${errors.background ? 'text-red-600' : 'text-slate-400'}`}>{errors.background || 'JPG/PNG maksimal 8 MB, disarankan 2000 × 1414 piksel (tegak: 1414 × 2000).'}</p>
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" className="accent-[#6C63FF]" checked={t.aktif} onChange={(e) => ubah({ aktif: e.target.checked })} />Tampil di pilihan saat menerbitkan</label>
           </Card>
@@ -137,9 +137,11 @@ function Editor({ awal, placeholder, onBatal, onSaved, toast }) {
               </div>
               {f.jenis === 'teks' && (
                 <>
+                  <select aria-label="Jenis huruf" value={f.huruf || 'Montserrat'} onChange={(e) => ubahField(f.id, { huruf: e.target.value })} className={`${inputCls} !py-2`}>{huruf.map((h) => <option key={h} value={h}>Huruf {h}</option>)}</select>
                   <select aria-label="Perataan" value={f.rata} onChange={(e) => ubahField(f.id, { rata: e.target.value })} className={`${inputCls} !py-2`}><option value="left">Rata kiri</option><option value="center">Rata tengah</option><option value="right">Rata kanan</option></select>
                   <div className="flex flex-wrap gap-4 text-sm text-slate-700">
                     <label className="flex items-center gap-2"><input type="checkbox" className="accent-[#6C63FF]" checked={f.tebal} onChange={(e) => ubahField(f.id, { tebal: e.target.checked })} />Tebal</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" className="accent-[#6C63FF]" checked={Boolean(f.miring)} onChange={(e) => ubahField(f.id, { miring: e.target.checked })} />Miring</label>
                     <label className="flex items-center gap-2"><input type="checkbox" className="accent-[#6C63FF]" checked={f.sebaris} onChange={(e) => ubahField(f.id, { sebaris: e.target.checked })} />Satu baris (mengecil jika panjang)</label>
                   </div>
                 </>
@@ -160,7 +162,7 @@ export default function TemplateSertifikat({ api: sumber, edit, setEdit, toast }
   const row = useMemo(() => (edit && edit !== 'baru' ? data?.data.find((x) => x.id === edit) : null), [edit, data]);
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   if (!data) return <Spinner />;
-  if (edit === 'baru' || row) return <Editor key={edit} awal={row} placeholder={data.placeholder} toast={toast} onBatal={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />;
+  if (edit === 'baru' || row) return <Editor key={edit} awal={row} placeholder={data.placeholder} huruf={data.huruf} toast={toast} onBatal={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />;
   return (
     <div className="space-y-4">
       <div className="flex justify-end"><button type="button" className={btnPrimary} onClick={() => setEdit('baru')}><Plus className="w-4 h-4" />Template baru</button></div>

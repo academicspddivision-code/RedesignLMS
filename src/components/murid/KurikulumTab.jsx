@@ -102,6 +102,13 @@ export default function KurikulumTab({ curriculum, fokus, sibuk, onToggle, onBuk
                   );
                 })}
 
+                {m.score && (
+                  <div className="px-3 py-3 md:px-4 rounded-xl bg-emerald-50/60 border border-emerald-100 text-xs text-slate-700">
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><b className="text-emerald-700">Nilai pertemuan: {Number(m.score.total ?? 0).toLocaleString('id-ID')}</b><span>Kreativitas {m.score.creativity ?? '-'}</span><span>Program {m.score.program ?? '-'}</span><span>Desain {m.score.design ?? '-'}</span></p>
+                    {m.score.feedback && <p className="mt-1.5 whitespace-pre-line break-words"><b>Komentar mentor:</b> {m.score.feedback}</p>}
+                  </div>
+                )}
+
                 {m.attachments.length > 0 && (
                   <div className="flex flex-wrap gap-2 px-3 md:px-4 py-2">
                     {m.attachments.map((f) => (
@@ -112,7 +119,7 @@ export default function KurikulumTab({ curriculum, fokus, sibuk, onToggle, onBuk
                   </div>
                 )}
 
-                {total === 0 && m.assignments.length === 0 && m.attachments.length === 0 && <p className="px-3 py-4 text-xs text-slate-500">Mentor belum mengunggah materi untuk pertemuan ini.</p>}
+                {total === 0 && !m.score && m.assignments.length === 0 && m.attachments.length === 0 && <p className="px-3 py-4 text-xs text-slate-500">Mentor belum mengunggah materi untuk pertemuan ini.</p>}
               </div>
             )}
           </section>

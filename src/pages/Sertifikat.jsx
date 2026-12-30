@@ -247,6 +247,7 @@ function SertifikatView({ apiData, reload, onNavigate }) {
                   <h3 className="font-bold text-xl sm:text-2xl text-slate-800 mb-4 leading-tight">
                     {cert.nama}
                   </h3>
+                  {cert.predikat && <p className="text-sm font-semibold text-slate-600 -mt-2 mb-4">{[cert.level, cert.predikat].filter(Boolean).join(' · ')}</p>}
                   
                   <div className="grid grid-cols-2 gap-4 mb-8">
                     <div>
@@ -324,6 +325,7 @@ function SertifikatView({ apiData, reload, onNavigate }) {
                 
                 {cert.status === 'DITERBITKAN' ? (
                   <div className="space-y-2 mb-6">
+                    {cert.predikat && <p className="text-[11px] font-bold text-slate-700">{[cert.level, cert.predikat].filter(Boolean).join(' · ')}</p>}
                     <p className="text-[11px] font-medium text-slate-600 flex items-center gap-2">
                       <Hash className="w-3.5 h-3.5 text-slate-400" /> {cert.kode}
                     </p>

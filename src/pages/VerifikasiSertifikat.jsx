@@ -20,7 +20,7 @@ export default function VerifikasiSertifikat() {
   if (!data && !hilang) return <div className="max-w-xl mx-auto px-4 py-16"><ApiState loading={loading || !error} error={error} reload={reload} /></div>;
 
   const [Icon, judul, teks, warna] = KEADAAN[hilang ? 'tidakAda' : data.valid ? 'sah' : data.diganti ? 'diganti' : 'dicabut'];
-  const rincian = data && !hilang ? [['Nama penerima', data.nama], ['Program', data.judul], ['Jenis', data.tipe], ['Nomor sertifikat', data.nomor], ['Tanggal terbit', tgl(data.tanggal)], ['Tanggal dicabut', tgl(data.dicabut)], ['Ditandatangani oleh', [data.penandatangan, data.jabatan].filter(Boolean).join(', ')], ['Penerbit', data.lembaga]].filter(([, v]) => v) : [];
+  const rincian = data && !hilang ? [['Nama penerima', data.nama], ['Program', data.judul], ['Level', data.level], ['Predikat', data.predikat], ['Jenis', data.tipe], ['Nomor sertifikat', data.nomor], ['Tanggal terbit', tgl(data.tanggal)], ['Tanggal dicabut', tgl(data.dicabut)], ['Ditandatangani oleh', [data.penandatangan, data.jabatan].filter(Boolean).join(', ')], ['Penerbit', data.lembaga]].filter(([, v]) => v) : [];
   return (
     <div className="max-w-xl mx-auto px-4 py-10 md:py-16 font-sans">
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">

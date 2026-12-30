@@ -341,7 +341,7 @@ export default function App() {
                   if (userRole === 'admin') return <DashboardAdmin onNavigate={navigateTo} />;
                   if (userRole === 'sekolah') return <DashboardSekolah onNavigate={navigateTo} />;
                   if (userRole === 'guru') return <DashboardGuru onNavigate={navigateTo} />;
-                  return <DashboardHome onOpenCourse={() => navigateTo('materi-tugas')} />;
+                  return <DashboardHome onOpenCourse={() => navigateTo('materi-tugas')} onBukaRapor={() => navigateTo('e-raport')} onBukaSertifikat={() => navigateTo('sertifikat')} />;
 
                 // ================= HALAMAN BERSAMA (semua role) =================
                 case 'biodata': return <Biodata />;

@@ -11,6 +11,8 @@ import bannerImg from '../bener 1 dashboard siswa.png';
 import { useApi } from '../lib/useApi';
 import { useAuth } from '../context/AuthContext';
 import BackButton from '../components/BackButton';
+import { KartuRapor } from '../components/RaporSaya';
+import KartuSertifikat from '../components/SertifikatSaya';
 
 // Data comes from GET /api/v1/peserta/dashboard (only the logged-in student's own data).
 const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -23,7 +25,7 @@ const SOURCE_CONFIG = {
   zoom: { label: 'Zoom Live', Icon: Radio, color: 'text-blue-500', bgColor: 'bg-blue-50' },
 };
 
-export default function DashboardHome({ onOpenCourse }) {
+export default function DashboardHome({ onOpenCourse, onBukaRapor, onBukaSertifikat }) {
   const [currentView, setCurrentView] = useState('home');
   const [showAccount, setShowAccount] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -155,6 +157,9 @@ export default function DashboardHome({ onOpenCourse }) {
               <img src={bannerImg} alt="Banner" className="w-full h-full object-contain object-right filter drop-shadow-2xl scale-[1.3] lg:scale-[1.5] origin-right translate-x-4 lg:translate-x-8" />
             </div>
           </div>
+
+          <KartuRapor rapor={data?.rapor} onSemua={onBukaRapor} />
+          <KartuSertifikat sertifikat={data?.sertifikatTerbaru} onSemua={onBukaSertifikat} />
 
           {/* BENTO STATS */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 relative">
