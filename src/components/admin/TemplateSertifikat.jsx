@@ -167,7 +167,7 @@ export default function TemplateSertifikat({ api: sumber, edit, setEdit, toast }
     <div className="space-y-4">
       <div className="flex justify-end"><button type="button" className={btnPrimary} onClick={() => setEdit('baru')}><Plus className="w-4 h-4" />Template baru</button></div>
       {data.data.length === 0 ? <Card><EmptyRow text="Belum ada template. Sertifikat memakai desain bawaan sistem." /></Card> : (
-        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
           {data.data.map((t) => (
             <Card key={t.id} className="p-3 space-y-3">
               <PratinjauSertifikat template={t} />

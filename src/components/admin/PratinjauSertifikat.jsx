@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { QrCode } from 'lucide-react';
 import { API_ORIGIN } from '../../lib/api';
 
@@ -49,6 +49,7 @@ export default function PratinjauSertifikat({ template: t, nilai = CONTOH, aktif
   const lebarPt = t.orientasi === 'portrait' ? 595.28 : 841.89;
   const cqw = (pt) => `${(pt / lebarPt) * 100}cqw`;
   const latar = latarUrl(t);
+  const [gagal, setGagal] = useState(null); // address of a picture that did not load
 
   const mulai = (e, f) => {
     if (!onGeser) return;
@@ -67,7 +68,8 @@ export default function PratinjauSertifikat({ template: t, nilai = CONTOH, aktif
 
   return (
     <div ref={box} className="relative w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm select-none" style={{ aspectRatio: t.orientasi === 'portrait' ? '210 / 297' : '297 / 210', containerType: 'inline-size' }}>
-      {latar ? <img src={latar} alt="" draggable={false} className="absolute inset-0 w-full h-full" /> : <p className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">Belum ada gambar latar</p>}
+      {latar && gagal !== latar ? <img src={latar} alt="" draggable={false} onError={() => setGagal(latar)} className="absolute inset-0 w-full h-full" />
+        : <p className="absolute inset-x-0 top-0 p-3 text-center text-xs font-semibold text-amber-700 bg-amber-50">{latar ? 'Gambar latar tidak bisa dimuat. Ubah template, lalu unggah ulang gambarnya.' : 'Belum ada gambar latar'}</p>}
       {t.fields.map((f) => {
         const isi = f.jenis === 'qr' ? null : isiTeks(f.teks, nilai);
         const huruf = HURUF[f.huruf] ? f.huruf : 'Montserrat';
