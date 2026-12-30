@@ -98,7 +98,15 @@ async function parseJsonSafe(response) {
   }
 }
 
-function extractErrorMessage(status, data) {
+/** Fired when the server no longer knows this session (expired, or cleared by a redeploy). */
+export const SESSION_ENDED = 'lms:sesi-berakhir';
+
+function extractErrorMessage(status, data, isRead = true) {
+  if (status === 401 && (!data?.message || /^unauthenticated\.?$/i.test(data.message))) {
+    // Reading: the app goes to the login page. Saving: stay, so what was typed is not lost.
+    if (isRead) window.dispatchEvent(new Event(SESSION_ENDED));
+    return isRead ? 'Sesi berakhir. Silakan login kembali.' : 'Sesi berakhir, data belum tersimpan. Login di tab baru, lalu kembali ke sini dan simpan lagi.';
+  }
   if (data?.errors && typeof data.errors === 'object') {
     const firstKey = Object.keys(data.errors)[0];
     const firstMsg = Array.isArray(data.errors[firstKey]) ? data.errors[firstKey][0] : null;
@@ -106,7 +114,6 @@ function extractErrorMessage(status, data) {
   }
   // Laravel's generic 500 text ("Server Error") hides the cause; the hint below is more useful.
   if (data?.message && !(status >= 500 && /^server error$/i.test(data.message)) && !/^too many attempts\.?$/i.test(data.message)) return data.message;
-  if (status === 401) return 'Sesi berakhir. Silakan login kembali.';
   if (status === 403) return 'Anda tidak memiliki akses ke fitur ini.';
   if (status === 413) return 'Ukuran file terlalu besar untuk server.';
   if (status === 419) return 'Token keamanan kedaluwarsa. Muat ulang halaman dan coba lagi.';
@@ -180,7 +187,7 @@ export async function apiFetch(path, options = {}) {
   }
 
   if (!response.ok) {
-    throw new ApiError(extractErrorMessage(response.status, data), {
+    throw new ApiError(extractErrorMessage(response.status, data, !isMutating), {
       status: response.status,
       errors: data?.errors || null,
       data,
@@ -250,7 +257,7 @@ export async function apiUpload(path, formData, { onProgress, retryOn419 = true 
 
   const data = await parseJsonSafe({ text: async () => text });
   if (status < 200 || status >= 300) {
-    throw new ApiError(extractErrorMessage(status, data), { status, errors: data?.errors || null, data });
+    throw new ApiError(extractErrorMessage(status, data, false), { status, errors: data?.errors || null, data });
   }
   return data;
 }

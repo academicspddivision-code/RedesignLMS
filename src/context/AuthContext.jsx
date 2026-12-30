@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { fetchMe, getBootData, loginRequest, logoutRequest, setCsrfToken } from '../lib/api';
+import { SESSION_ENDED, fetchMe, getBootData, loginRequest, logoutRequest, setCsrfToken } from '../lib/api';
 
 const AuthContext = createContext(null);
 
@@ -8,6 +8,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => boot.user || null);
   const [bladeUrls] = useState(() => boot.blade || {});
   const [initializing, setInitializing] = useState(true);
+  const [sessionEnded, setSessionEnded] = useState(false);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -28,6 +29,30 @@ export function AuthProvider({ children }) {
     refreshUser();
   }, [refreshUser]);
 
+  // Ask the server before signing out here: one stray 401 must not end a working session.
+  const signedIn = Boolean(user);
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    let checking = false;
+    const onEnded = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const data = await fetchMe();
+        if (data && !data.user) {
+          setSessionEnded(true);
+          setUser(null);
+        }
+      } catch {
+        // Server not reachable: keep the page as it is.
+      } finally {
+        checking = false;
+      }
+    };
+    window.addEventListener(SESSION_ENDED, onEnded);
+    return () => window.removeEventListener(SESSION_ENDED, onEnded);
+  }, [signedIn]);
+
   const login = useCallback(async ({ email, password, remember = false }) => {
     const data = await loginRequest({ email, password, remember });
 
@@ -41,6 +66,7 @@ export function AuthProvider({ children }) {
       return { redirected: true, data };
     }
 
+    setSessionEnded(false);
     setUser(data?.user || null);
     return { redirected: false, user: data?.user || null, data };
   }, []);
@@ -54,6 +80,7 @@ export function AuthProvider({ children }) {
     } catch {
       // Clear client state even if session already expired (401/419).
     } finally {
+      setSessionEnded(false);
       setUser(null);
     }
   }, []);
@@ -63,6 +90,7 @@ export function AuthProvider({ children }) {
     role: user?.role || null,
     isAuthenticated: Boolean(user && user.verified && user.role),
     initializing,
+    sessionEnded,
     bladeUrls,
     login,
     logout,

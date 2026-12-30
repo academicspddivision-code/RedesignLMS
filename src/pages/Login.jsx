@@ -10,7 +10,7 @@ const ROLES = [
 ];
 
 export default function Login({ navigateTo, onLoginSuccess }) {
-  const { login, logout, user } = useAuth();
+  const { login, logout, user, sessionEnded } = useAuth();
   // Session that belongs to a Blade-only role (Admin/Karyawan) or an unverified account.
   const otherSession = user && (!user.role || !user.verified) ? user : null;
   const [email, setEmail] = useState('');
@@ -79,6 +79,7 @@ export default function Login({ navigateTo, onLoginSuccess }) {
       {errorMessage ? <Notice tone="error">{errorMessage}</Notice>
         : resetNotice ? <Notice tone="success">Password berhasil diubah. Silakan login dengan password baru.</Notice>
           : verifiedNotice ? <Notice tone="success">Email berhasil diverifikasi. Silakan login.</Notice>
+          : sessionEnded ? <Notice tone="warning">Sesi Anda berakhir. Silakan login lagi untuk melanjutkan.</Notice>
           : pendingNotice ? <Notice tone="warning">Pendaftaran berhasil. Akun Anda menunggu persetujuan Admin sebelum bisa dipakai login.</Notice>
             : null}
 
